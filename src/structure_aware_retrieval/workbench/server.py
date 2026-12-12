@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
+from structure_aware_retrieval.agent import sessions
 from structure_aware_retrieval.workbench.comparison import list_comparisons, load_comparison
 from structure_aware_retrieval.workbench.generation import (
     GENERATION_MODEL,
@@ -33,7 +34,7 @@ from structure_aware_retrieval.workbench.security import (
     WorkbenchJSONResponse,
     read_payload,
 )
-from structure_aware_retrieval.workbench.storage import safe_path, workspace_root
+from structure_aware_retrieval.workbench.storage import read_json, safe_path, workspace_root
 
 _RECORD_ID = re.compile(r"[0-9a-f]{32}")
 _REPOSITORY_ID = re.compile(r"[0-9a-f]{64}")
@@ -192,6 +193,53 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
         if type(payload.get("budget_usd")) not in {int, float}:
             raise RequestError(400, "A numeric generation budget is required")
         return await run_in_threadpool(service.jobs.submit, "generation", payload)
+
+    @app.get("/api/agent/plan")
+    def agent_plan():
+        return sessions.plan()
+
+    @app.get("/api/agent/sessions")
+    def agent_sessions():
+        return sessions.list_sessions(service.workspace)
+
+    @app.get("/api/agent/sessions/{sid}")
+    def agent_session(sid: str):
+        return sessions.session_detail(service.workspace, sid)
+
+    @app.get("/api/agent/sessions/{sid}/{tid}")
+    def agent_turn(sid: str, tid: str):
+        return read_json(service.workspace, sessions.turn_path(sid, tid))
+
+    @app.post("/api/agent/session", status_code=201)
+    async def new_agent_session(request: Request):
+        payload = await read_payload(request, {"repository_id"})
+        repo = _identifier(payload.get("repository_id"), _REPOSITORY_ID)
+        return await run_in_threadpool(sessions.create_session, service.workspace, repo)
+
+    @app.post("/api/agent/turn", status_code=202)
+    async def start_agent_turn(request: Request):
+        payload = await read_payload(
+            request,
+            {
+                "repository_id",
+                "session_id",
+                "turn_id",
+                "mode",
+                "question",
+                "max_calls",
+                "confirm",
+                "confirmed_model",
+                "budget_usd",
+            },
+        )
+        return await run_in_threadpool(service.jobs.submit, "agent", payload)
+
+    @app.post("/api/agent/cancel")
+    async def cancel_agent_turn(request: Request):
+        payload = await read_payload(request, {"session_id", "turn_id"})
+        return await run_in_threadpool(
+            service.jobs.cancel_agent, payload.get("session_id"), payload.get("turn_id")
+        )
 
     return app
 

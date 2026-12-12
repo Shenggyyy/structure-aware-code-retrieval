@@ -924,3 +924,42 @@ def test_trailing_header_whitespace_does_not_weaken_exact_validation(
         assert received == status and json.loads(data) == {"error": message}
         assert_response_protection(headers)
         assert request(instance, "/api/jobs")[1] == []
+
+
+def test_agent_http_replays_without_dispatch(sample_repository, tmp_path, injected):
+    workspace = tmp_path / "w"
+    with running(workspace) as instance:
+        imported = job(instance, "/api/import", {"source": str(sample_repository)})
+        repo = imported["result"]["repository_id"]
+        assert (
+            request(
+                instance,
+                "/api/agent/session",
+                method="POST",
+                payload={"repository_id": repo},
+                headers={"X-Workbench-Token": None},
+            )[0]
+            == 403
+        )
+        status, session, _ = request(
+            instance, "/api/agent/session", method="POST", payload={"repository_id": repo}
+        )
+        assert status == 201
+        sid = session["session_id"]
+        payload = {
+            "session_id": sid,
+            "turn_id": "c" * 32,
+            "repository_id": repo,
+            "question": "checksum",
+        }
+        record = job(instance, "/api/agent/turn", payload)
+        assert record["result"]["status"] == "answered"
+        path = f"/api/agent/sessions/{sid}/" + payload["turn_id"]
+        turn = request(instance, path)[1]
+        assert turn["api_calls"] == 0 and turn["events"][-1]["name"] == "read_code"
+        assert request(instance, "/api/agent/turn", method="POST", payload=payload)[0] == 409
+    with running(workspace) as instance:
+        assert request(instance, path)[1] == turn
+        assert (
+            request(instance, f"/api/agent/sessions/{sid}")[1]["turns"][0]["status"] == "answered"
+        )

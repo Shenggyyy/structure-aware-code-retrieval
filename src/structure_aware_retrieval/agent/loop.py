@@ -5,9 +5,6 @@ import time
 from collections.abc import Callable
 from typing import TypedDict
 
-from langgraph.graph import END, START, StateGraph
-from langsmith import tracing_context
-
 from structure_aware_retrieval.agent.tools import CONTRACTS, SnapshotTools, encoded
 from structure_aware_retrieval.qa.answering import validate_answer
 
@@ -84,6 +81,10 @@ def investigate(
     max_calls: int = MAX_CALLS,
     deadline: float | None = None,
 ) -> State:
+    # Keep baseline CLI and archive replay independent of graph runtime startup.
+    from langgraph.graph import END, START, StateGraph
+    from langsmith import tracing_context
+
     if not question.strip() or len(question.encode()) > 4000 or not 1 <= max_calls <= MAX_CALLS:
         raise ValueError("Invalid question or request limit")
     deadline = deadline if deadline is not None else time.monotonic() + TURN_SECONDS

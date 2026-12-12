@@ -199,6 +199,18 @@ def load_generation_plan(workspace: Path, plan_id: str) -> dict:
     return plan
 
 
+def check_model_budget(confirmed_model, expected_model, budget_usd, estimate):
+    if confirmed_model != expected_model:
+        raise ValueError("Confirm the exact model recorded in this generation plan")
+    if (
+        type(budget_usd) not in (int, float)
+        or not math.isfinite(budget_usd)
+        or budget_usd <= 0
+        or budget_usd < estimate
+    ):
+        raise ValueError("Budget must be finite, positive, and cover the full plan estimate")
+
+
 def validate_generation_approval(
     workspace: Path,
     plan_id: str,
@@ -209,15 +221,7 @@ def validate_generation_approval(
 ) -> dict:
     """Read-only preflight; execution still atomically claims this plan afterwards."""
     plan = load_generation_plan(workspace, plan_id)
-    if confirmed_model != plan["model"]:
-        raise ValueError("Confirm the exact model recorded in this generation plan")
-    if (
-        type(budget_usd) not in (int, float)
-        or not math.isfinite(budget_usd)
-        or budget_usd <= 0
-        or budget_usd < plan["estimated_cost_usd"]
-    ):
-        raise ValueError("Budget must be finite, positive, and cover the full plan estimate")
+    check_model_budget(confirmed_model, plan["model"], budget_usd, plan["estimated_cost_usd"])
     if safe_path(workspace, _plan_path(plan_id, "execution")).exists():
         raise FileExistsError("This generation plan was already consumed; it will not be retried")
     if model is None and plan["request_limit"]:
@@ -337,6 +341,11 @@ def recover_generation(workspace: Path) -> None:
             continue
 
 
+def mark_request_started(execution: dict, save: Callable) -> None:
+    execution.update(state="started", started_at=_now())
+    save()
+
+
 class _JournaledModel:
     def __init__(self, model: AnswerModel, row: dict, save: Callable):
         self.model = model
@@ -344,10 +353,9 @@ class _JournaledModel:
         self.save = save
 
     def complete(self, messages):
-        self.row["execution"].update(state="started", started_at=_now())
         self.row["status"] = "running"
         self.row["cost"]["model_calls"] = 1
-        self.save(notify=False)
+        mark_request_started(self.row["execution"], lambda: self.save(notify=False))
         started = time.perf_counter()
         try:
             return self.model.complete(messages)

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from structure_aware_retrieval.agent import sessions
 from structure_aware_retrieval.models import stable_id
 from structure_aware_retrieval.workbench.comparison import load_comparison, preview_question
 from structure_aware_retrieval.workbench.generation import (
@@ -52,7 +53,7 @@ def read_job(workspace: Path, job_id: str) -> dict:
     if (
         record.get("schema_version") != 1
         or record.get("job_id") != job_id
-        or record.get("kind") not in {"import", "prepare", "preview", "generation"}
+        or record.get("kind") not in {"import", "prepare", "preview", "generation", "agent"}
         or record.get("status") not in _TERMINAL | {"queued", "running"}
     ):
         raise ValueError("Invalid browser job record")
@@ -71,6 +72,9 @@ class Jobs:
         self.on_stopped = None
         # Paid attempts have their own durable journal. Its recovery preserves
         # unknown billing outcomes and never resubmits a model request.
+        self.agent_turn = None
+        self.agent_cancel = threading.Event()
+        sessions.recover(workspace)
         recover_generation(workspace)
         directory = safe_path(workspace, "web-jobs")
         if directory.exists():
@@ -197,6 +201,13 @@ class Jobs:
                     )
         return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
+    def cancel_agent(self, sid, tid):
+        with self.lock:
+            if self.agent_turn != (sessions.identifier(sid), sessions.identifier(tid)):
+                raise ValueError("No matching active turn")
+            self.agent_cancel.set()
+            return {"status": "cancellation_requested"}
+
     def submit(self, kind: str, payload: dict) -> dict:
         with self.lock:
             if self.closed:
@@ -210,6 +221,10 @@ class Jobs:
                     budget_usd=payload["budget_usd"],
                     confirmed_model=payload["confirmed_model"],
                 )
+            if kind == "agent":
+                sessions.claim(self.workspace, payload)
+                self.agent_turn = (payload["session_id"], payload["turn_id"])
+                self.agent_cancel.clear()
             record = {
                 "schema_version": 1,
                 "job_id": uuid4().hex,
@@ -283,6 +298,10 @@ class Jobs:
                     on_progress=lambda detail: self._progress(record, "prepare", detail),
                 )
                 record["result"] = {"repository_id": repository_id, "preparation": preparation}
+            elif kind == "agent":
+                turn = sessions.execute(self.workspace, *self.agent_turn, self.agent_cancel.is_set)
+                record["result"] = {k: turn[k] for k in ("session_id", "turn_id", "status")}
+                record["api_calls"] = turn["api_calls"]
             elif kind == "preview":
                 run = preview_question(
                     self.workspace,
@@ -324,6 +343,7 @@ class Jobs:
             record.update(status="interrupted", error="Task interrupted; no automatic retry")
         finally:
             with self.lock:
+                self.agent_turn = None
                 if not self.closed:
                     record["finished_at"] = _now()
                     try:
@@ -342,6 +362,7 @@ class Jobs:
     def close(self, on_stopped) -> None:
         with self.lock:
             self.closed = True
+            self.agent_cancel.set()
             self.on_stopped = on_stopped
             if self.active is not None:
                 record = read_job(self.workspace, self.active)
