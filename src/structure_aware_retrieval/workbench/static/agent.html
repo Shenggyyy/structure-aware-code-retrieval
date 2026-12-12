@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository Agent · SACR</title><link rel="stylesheet" href="/app.css">
+<script defer src="/i18n.js"></script><script defer src="/agent.js"></script></head>
+<body>
+<aside class="sidebar">
+<a class="brand" href="/"><span class="brand-mark">S</span>SACR</a>
+<div class="language-control"><label for="language-select" data-i18n="ui.language"></label>
+<select id="language-select"><option value="en">English</option><option value="zh-CN">简体中文</option></select></div>
+<nav><a class="nav-button active" href="/agent" aria-current="page" data-i18n="agent.open"></a>
+<a class="nav-button" href="/" data-i18n="agent.import"></a></nav>
+</aside>
+<main><header class="page-header"><h1 data-i18n="agent.title"></h1></header>
+<p role="alert" id="notice" class="notice" hidden></p>
+<section class="panel"><h2 data-i18n="agent.choose"></h2>
+<label class="field-label" for="repo" data-i18n="ui.imported_repositories"></label><select id="repo"></select>
+<label class="field-label" for="sid" data-i18n="agent.session"></label><select id="sid"></select>
+<p class="field-help" id="snapshot"></p></section>
+<section class="panel"><form id="ask">
+<label class="field-label" for="question" data-i18n="agent.ask"></label>
+<textarea id="question" rows="3" maxlength="4000" required></textarea>
+<label class="field-label" for="mode" data-i18n="agent.mode"></label><select id="mode">
+<option value="offline_fixture" data-i18n="agent.offline"></option><option value="openai" data-i18n="agent.live"></option>
+</select>
+<div id="approval" hidden><p id="plan" class="field-help"></p>
+<label><input type="checkbox" id="confirm"> <span data-i18n="agent.paid"></span></label></div>
+<button class="button primary" id="submit" disabled data-i18n="agent.submit"></button>
+<button class="button secondary" type="button" id="cancel" hidden data-i18n="agent.cancel"></button>
+</form></section>
+<section class="panel"><h2 data-i18n="agent.history"></h2><select id="turns" aria-label="Turn / 轮次"></select></section>
+<article id="result" hidden>
+<section class="panel"><h2 id="asked"></h2><p id="status" class="pill" aria-live="polite"></p>
+<div id="answer"></div></section>
+<section class="panel"><h2 data-i18n="agent.trace"></h2><div id="events"></div></section>
+<section class="panel"><h2 data-i18n="agent.usage"></h2><p id="usage"></p>
+<details><summary data-i18n="agent.record"></summary><pre id="requests"></pre></details></section>
+</article></main></body></html>

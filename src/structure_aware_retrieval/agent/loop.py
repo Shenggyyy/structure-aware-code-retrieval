@@ -130,6 +130,8 @@ def investigate(
             )
         except ValueError:
             return update | {"status": "invalid_answer"}
+        cited = {cid for claim in answer["claims"] for cid in claim["citations"]}
+        answer["sources"] = {item["id"]: item for item in evidence if item["id"] in cited}
         return update | {"status": kind, "answer": answer}
 
     def tool(state):
@@ -140,7 +142,8 @@ def investigate(
         name = action["action"]
         try:
             args = json.loads(action["arguments_json"])
-        except (KeyError, TypeError, ValueError, RecursionError):
+            encoded(args).encode("utf-8")
+        except (KeyError, TypeError, ValueError, RecursionError, UnicodeError):
             args = None
         prior = state["events"]
         event = {"name": name, "arguments": args}

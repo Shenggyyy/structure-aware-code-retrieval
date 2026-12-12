@@ -162,3 +162,13 @@ dialog::backdrop { background:#152d255c; backdrop-filter:blur(3px); }
 @media(max-width:1100px) { .sidebar { width:180px; padding:28px 15px; } main { margin-left:180px; padding:28px 24px 0; } .page-header { flex-direction:column; gap:12px; } .import-fields { grid-template-columns:minmax(0,1fr) 140px; } .import-fields .button { grid-column:1/-1; justify-self:start; } }
 @media(max-width:700px) { .sidebar { position:static; width:auto; padding:16px 20px; border-right:0; border-bottom:1px solid var(--line); } .brand { font-size:19px; } .brand-mark { width:31px; height:32px; } .sidebar-label,.sidebar-note,.sidebar-foot,.research-link { display:none; } .sidebar nav { display:flex; margin-top:17px; gap:8px; } .nav-button { margin:0; } main { margin:0; padding:24px 16px 0; } h1 { font-size:25px; } .panel { padding:16px; } .section-heading { align-items:flex-start; } .section-heading > .small { max-width:125px; line-height:1.7; } .import-fields { grid-template-columns:1fr; } .question-actions { flex-direction:column; } .question-actions > .button { width:100%; } .settings-fields { flex-wrap:wrap; } .result-heading { align-items:flex-start; } .strategy-grid { grid-template-columns:repeat(5,280px); } .history-item { flex-direction:column; align-items:stretch; gap:9px; } .dialog-header,.dialog-body { padding:16px; } }
 @media(max-width:700px) { .language-control { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:16px; } .language-control label { margin:0; } .language-control select { max-width:180px; } .section-heading > .small { max-width:none; } .generation-form > div { flex:1 1 150px; } .generation-form > .button { width:100%; } .plan-summary { grid-template-columns:1fr; } .confirm-label { flex-basis:100%; } }
+
+
+#ask textarea { width:100%; resize:vertical; }
+#ask .button { margin-top:14px; }
+#approval { margin-top:12px; }
+#approval input { width:auto; }
+#result pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24rem; overflow:auto; }
+#result details, #answer p { margin:10px 0; }
+#result summary { overflow-wrap:anywhere; }
+#snapshot { overflow-wrap:anywhere; }

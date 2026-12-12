@@ -86,6 +86,14 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
     def javascript():
         return _asset("app.js", "text/javascript; charset=utf-8")
 
+    @app.get("/agent")
+    def agent_page():
+        return _asset("agent.html", "text/html; charset=utf-8")
+
+    @app.get("/agent.js")
+    def agent_script():
+        return _asset("agent.js", "text/javascript; charset=utf-8")
+
     @app.get("/i18n.js")
     def translations():
         return _asset("i18n.js", "text/javascript; charset=utf-8")

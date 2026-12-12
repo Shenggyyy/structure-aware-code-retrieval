@@ -5,7 +5,9 @@ import os
 import re
 import time
 from collections.abc import Callable
+from concurrent.futures import Future
 from pathlib import Path
+from threading import Thread
 from uuid import uuid4
 
 from structure_aware_retrieval.agent.demo import DemoModel
@@ -198,7 +200,8 @@ def history(workspace, sid):
     records = turns(workspace, sid)
     entries = []
     for r in [r for r in records if r["status"] not in {"queued", "running"}][-3:]:
-        entries.append({"question": r["question"], "status": r["status"], "answer": r["answer"]})
+        answer = {k: v for k, v in (r["answer"] or {}).items() if k != "sources"}
+        entries.append({"question": r["question"], "status": r["status"], "answer": answer})
         entries.extend(
             {"turn_id": r["turn_id"], "result": event["result"]}
             for event in r["events"]
@@ -209,6 +212,29 @@ def history(workspace, sid):
 
 class TurnStopped(Exception):
     pass
+
+
+def bounded_response(model, messages, deadline, stopped):
+    # A transport blocked in a socket read cannot be safely retried or killed.
+    # The daemon owns only the response future, never the archive or next graph step.
+    future = Future()
+
+    def send():
+        try:
+            future.set_result(model.complete(messages))
+        except Exception as exc:
+            future.set_exception(exc)
+
+    Thread(target=send, daemon=True).start()
+    while not future.done():
+        if stopped() or time.monotonic() >= deadline:
+            raise TurnStopped("cancelled" if stopped() else "timed_out")
+        try:
+            return future.result(timeout=min(0.1, max(0, deadline - time.monotonic())))
+        except TimeoutError:
+            if future.done():
+                return future.result()
+    return future.result()
 
 
 def execute(workspace, sid, tid, stopped: Callable, *, model=None):
@@ -254,7 +280,10 @@ def execute(workspace, sid, tid, stopped: Callable, *, model=None):
         mark_request_started(request, lambda: save(workspace, turn))
         begin = time.monotonic()
         try:
-            response = active.complete(messages)
+            response = bounded_response(active, messages, deadline, stopped)
+        except TurnStopped:
+            request["state"] = "outcome_unknown"
+            raise
         except Exception as exc:
             meta = exc.response_metadata if isinstance(exc, ModelProviderError) else None
             known = bool(meta and meta.get("raw_response") is not None)
@@ -276,10 +305,11 @@ def execute(workspace, sid, tid, stopped: Callable, *, model=None):
         save(workspace, turn)
         try:
             action = json.loads(response.text)
+            json.dumps(action, ensure_ascii=False, allow_nan=False).encode("utf-8")
             if not isinstance(action, dict) or not isinstance(action.get("action"), str):
                 raise ValueError
             return action
-        except (ValueError, RecursionError) as exc:
+        except (ValueError, RecursionError, UnicodeError) as exc:
             raise TurnStopped("invalid_decision") from exc
 
     try:

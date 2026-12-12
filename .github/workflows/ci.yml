@@ -39,6 +39,7 @@ jobs:
           node --version
           node --check src/structure_aware_retrieval/workbench/static/i18n.js
           node --check src/structure_aware_retrieval/workbench/static/app.js
+          node --check src/structure_aware_retrieval/workbench/static/agent.js
       - name: Test
         # Report the first failure before a later timeout can hide its traceback.
         run: >-
