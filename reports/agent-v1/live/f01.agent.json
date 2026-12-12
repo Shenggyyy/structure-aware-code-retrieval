@@ -1,0 +1,77 @@
+{
+  "version": "repository-agent-v1",
+  "session_id": "3ec984655eb14aab80ed7f29b88e9c48",
+  "repository_id": "81a617ee40d2a0e62df5026fbf54ff1b6338dfd0eb0019ba65e9603b7ad11f19",
+  "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+  "created_at": "2026-12-12T03:07:13.749970+00:00",
+  "turn_id": "7b62d08f3de043dea87728d03bd06c50",
+  "question": "How does `calculate_checksum` compute its result?",
+  "mode": "openai",
+  "plan": {
+    "version": "repository-agent-v1",
+    "model": "gpt-5.4-mini-2026-03-17",
+    "max_calls": 6,
+    "retries": 0,
+    "input_limit": 26000,
+    "output_limit": 1024,
+    "pricing": {
+      "input_per_million": 0.75,
+      "output_per_million": 4.5,
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+      "as_of": "2026-09-09"
+    },
+    "estimated_usd": 0.144648
+  },
+  "budget_usd": 0.144648,
+  "status": "invalid_decision",
+  "events": [],
+  "requests": [
+    {
+      "id": "d6021950bcb6d7224ab3ca074ca9623212d033158e5534a8a3db7f9c6dd18b20",
+      "estimated_input_tokens": 6494,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:07:16.818351+00:00",
+      "elapsed_ms": 2547.0,
+      "usage": {
+        "input_tokens": 481,
+        "output_tokens": 73,
+        "total_tokens": 554,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_04b7ca879397468d921912e1402e7392",
+      "response_id": "resp_0201aa6339065668016b1cba65758c87d086573682edfc1420",
+      "returned_model": "gpt-5.4-mini-2026-03-17"
+    }
+  ],
+  "answer": null,
+  "usage": {
+    "tokens": {
+      "input_tokens": 481,
+      "output_tokens": 73,
+      "total_tokens": 554,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "observed_token_subtotals": {
+      "input_tokens": 481,
+      "output_tokens": 73,
+      "total_tokens": 554,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "calls_missing_token_counts": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "cost_usd_at_frozen_uncached_rates": 0.00068925,
+    "cost_note": "Projection from reported usage at frozen uncached rates; not an invoice. Unknown usage makes total cost unavailable."
+  },
+  "api_calls": 1,
+  "finished_at": "2026-12-12T03:07:19.366855+00:00",
+  "elapsed_ms": 5562.0
+}

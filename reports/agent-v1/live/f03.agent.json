@@ -1,0 +1,119 @@
+{
+  "version": "repository-agent-v1",
+  "session_id": "3ec984655eb14aab80ed7f29b88e9c48",
+  "repository_id": "81a617ee40d2a0e62df5026fbf54ff1b6338dfd0eb0019ba65e9603b7ad11f19",
+  "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+  "created_at": "2026-12-12T03:09:18.144194+00:00",
+  "turn_id": "8f82622810694e2ca4fd8806cfa2df70",
+  "question": "Where is the `KafkaConsumer` configured in this repository?",
+  "mode": "openai",
+  "plan": {
+    "version": "repository-agent-v1",
+    "model": "gpt-5.4-mini-2026-03-17",
+    "max_calls": 6,
+    "retries": 0,
+    "input_limit": 26000,
+    "output_limit": 1024,
+    "pricing": {
+      "input_per_million": 0.75,
+      "output_per_million": 4.5,
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+      "as_of": "2026-09-09"
+    },
+    "estimated_usd": 0.144648
+  },
+  "budget_usd": 0.144648,
+  "status": "insufficient_context",
+  "events": [
+    {
+      "name": "search_code",
+      "arguments": {
+        "query": "KafkaConsumer"
+      },
+      "call_id": "call_4978d6668f70434e9b30e1cb6498c726",
+      "event_id": "e5b44be674c941128a68edc7170581bb",
+      "status": "completed",
+      "started_at": "2026-12-12T03:09:20.852353+00:00",
+      "result": {
+        "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+        "ok": true,
+        "items": [],
+        "limit_reached": false
+      },
+      "elapsed_ms": 3.554
+    }
+  ],
+  "requests": [
+    {
+      "id": "584236538851a1792bfe8acceca45d98bbbc1be95630990ee35db8fdfd6368c2",
+      "estimated_input_tokens": 9069,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:09:18.368269+00:00",
+      "elapsed_ms": 2485.0,
+      "usage": {
+        "input_tokens": 1108,
+        "output_tokens": 19,
+        "total_tokens": 1127,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_d3d0d98493804e7798af58d174833f6e",
+      "response_id": "resp_08bad7c0b2ff81db016b1cbadf378487d2b382bf5c6c256d96",
+      "returned_model": "gpt-5.4-mini-2026-03-17",
+      "decision_text": "{\"action\":\"search_code\",\"arguments_json\":\"{\\\"query\\\":\\\"KafkaConsumer\\\"}\",\"call_id\":\"call_4978d6668f70434e9b30e1cb6498c726\"}"
+    },
+    {
+      "id": "b53ac1842ecba896e98f427e245d798f78481c60a2bdcdee56806fe329548be2",
+      "estimated_input_tokens": 9436,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:09:20.860546+00:00",
+      "elapsed_ms": 1516.0,
+      "usage": {
+        "input_tokens": 1194,
+        "output_tokens": 72,
+        "total_tokens": 1266,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_4c413482c4e34038ba4ca89a560570c5",
+      "response_id": "resp_091d7b2d025f1ee0016b1cbae0eb4087d08097813b6ecc3468",
+      "returned_model": "gpt-5.4-mini-2026-03-17",
+      "decision_text": "{\"action\":\"insufficient_context\",\"arguments_json\":\"{}\",\"message\":\"I couldn't find any indexed symbol matching `KafkaConsumer` in this snapshot, so I can't identify where it is configured from the available evidence. If you want, I can search for related Kafka-related identifiers or configuration files next.\",\"claims\":[]}"
+    }
+  ],
+  "answer": {
+    "status": "insufficient_context",
+    "claims": [],
+    "sources": {}
+  },
+  "usage": {
+    "tokens": {
+      "input_tokens": 2302,
+      "output_tokens": 91,
+      "total_tokens": 2393,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "observed_token_subtotals": {
+      "input_tokens": 2302,
+      "output_tokens": 91,
+      "total_tokens": 2393,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "calls_missing_token_counts": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "cost_usd_at_frozen_uncached_rates": 0.002136,
+    "cost_note": "Projection from reported usage at frozen uncached rates; not an invoice. Unknown usage makes total cost unavailable."
+  },
+  "api_calls": 2,
+  "finished_at": "2026-12-12T03:09:22.382908+00:00",
+  "elapsed_ms": 4188.0
+}

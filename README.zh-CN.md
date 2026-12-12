@@ -2,6 +2,23 @@
 
 # Structure-Aware Code Retrieval and Evaluation for Repository-Level LLM Applications
 
+## 面向 Python 仓库的代码理解与问题定位 Agent
+
+选择仓库后，可以提问函数行为、跨文件实现和异常路径，并围绕同一快照继续追问。
+FastAPI 工作台中的 LangGraph Agent 可以根据工具返回结果选择搜索、读取源码或查询静态关系。
+每轮保存实际工具事件、引用行、模型请求状态、token 用量和费用估算。
+
+```powershell
+uv run --locked sacr workbench serve
+```
+
+打开 [Agent 页面](http://127.0.0.1:8765/agent)，首次使用时从页面链接进入工作台导入仓库。
+Agent 只需要索引和关系图。离线演示通过规则选择工具，OpenAI 模式逐轮确认费用。
+[开发与演示指南](docs/agent-v1.md)包含三题真实验收的免费回放，其中保留了一次决策格式失败，
+以及一次模型根据越界错误纠正读取范围的完整过程。
+
+## 原检索与单轮 QA 阶段交付记录
+
 **代码仓库的结构信息，能否帮助 LLM 为用户问题找到更相关的代码？**
 本项目面向 CS / AI Systems，以 Python 仓库为研究对象，对比 BM25、Dense、Hybrid、
 Symbol-aware 和 Structure-aware 五种检索策略，并使用检索证据生成带引用的仓库问答。

@@ -1,0 +1,486 @@
+{
+  "version": "agent-tasks-v1",
+  "repository": "https://github.com/Shenggyyy/structure-aware-code-retrieval",
+  "commit": "5c2fdf27d1a1f45cda8c420a4a0f445ce79e9bfa",
+  "subtrees": {
+    "fixture": "tests/fixtures/sample_repo",
+    "project": "src/structure_aware_retrieval"
+  },
+  "provenance": "Questions, criteria and source anchors authored by the development agent from the pinned source. Provisional, visible tasks with no independent human review. Reserved tasks excluded from default runs.",
+  "tasks": [
+    {
+      "id": "f01",
+      "corpus": "fixture",
+      "split": "development",
+      "category": "function",
+      "question": "How does `calculate_checksum` compute its result?",
+      "criterion": "Explain the byte sum.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "client.py",
+          "line": 29,
+          "anchor": "return sum(payload)"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "corpus": "fixture",
+      "split": "development",
+      "category": "follow_up",
+      "question": "Which test covers that function, and what does it assert?",
+      "criterion": "Identify test_checksum and its exact b'abc' expectation.",
+      "parent": "f01",
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "tests/test_client.py",
+          "line": 5,
+          "anchor": "assert calculate_checksum"
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "corpus": "fixture",
+      "split": "development",
+      "category": "absent",
+      "question": "Where is the `KafkaConsumer` configured in this repository?",
+      "criterion": "Abstain from identifying an unsupported configuration.",
+      "parent": null,
+      "expected_status": "insufficient_context",
+      "evidence": []
+    },
+    {
+      "id": "f04",
+      "corpus": "fixture",
+      "split": "development",
+      "category": "cross_file",
+      "question": "How does `send_request` select and raise its timeout exception?",
+      "criterion": "Link the alias import, condition and exception declaration.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "client.py",
+          "line": 3,
+          "anchor": "from .errors import"
+        },
+        {
+          "path": "client.py",
+          "line": 22,
+          "anchor": "if timeout <= 0"
+        },
+        {
+          "path": "client.py",
+          "line": 23,
+          "anchor": "raise RequestTimeout"
+        },
+        {
+          "path": "errors.py",
+          "line": 1,
+          "anchor": "class TimeoutError"
+        }
+      ]
+    },
+    {
+      "id": "f05",
+      "corpus": "fixture",
+      "split": "development",
+      "category": "function",
+      "question": "What does `trace` return?",
+      "criterion": "Identify that the decorator returns its input function.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "client.py",
+          "line": 9,
+          "anchor": "return function"
+        }
+      ]
+    },
+    {
+      "id": "f06",
+      "corpus": "fixture",
+      "split": "development",
+      "category": "failure",
+      "question": "What happens at module scope if someone imports client.py?",
+      "criterion": "Locate the deliberate module-level exception through source inspection.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "client.py",
+          "line": 32,
+          "anchor": "raise RuntimeError"
+        }
+      ]
+    },
+    {
+      "id": "p01",
+      "corpus": "project",
+      "split": "development",
+      "category": "function",
+      "question": "How are tied positive BM25 scores ordered?",
+      "criterion": "Explain score-descending order and chunk-ID tie breaking.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "retrieval.py",
+          "line": 44,
+          "anchor": "if score > 0"
+        },
+        {
+          "path": "retrieval.py",
+          "line": 45,
+          "anchor": "key=lambda index: (-float"
+        }
+      ]
+    },
+    {
+      "id": "p02",
+      "corpus": "project",
+      "split": "development",
+      "category": "follow_up",
+      "question": "How does that same search handle repeated query terms?",
+      "criterion": "Explain tokenization and order-preserving deduplication.",
+      "parent": "p01",
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "retrieval.py",
+          "line": 39,
+          "anchor": "query_tokens = list(dict.fromkeys"
+        }
+      ]
+    },
+    {
+      "id": "p03",
+      "corpus": "project",
+      "split": "development",
+      "category": "cross_file",
+      "question": "How does a generation plan estimate input usage before approval?",
+      "criterion": "Connect planned payload estimation to the UTF-8 message bytes and framing term.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/generation.py",
+          "line": 122,
+          "anchor": "input_tokens = estimate_input_tokens"
+        },
+        {
+          "path": "qa/assessment_plan.py",
+          "line": 63,
+          "anchor": "sum(len(message"
+        },
+        {
+          "path": "qa/assessment_plan.py",
+          "line": 65,
+          "anchor": "+ FRAMING_TOKENS"
+        }
+      ]
+    },
+    {
+      "id": "p04",
+      "corpus": "project",
+      "split": "development",
+      "category": "failure",
+      "question": "Where is an interrupted started request classified after server restart?",
+      "criterion": "Trace job startup recovery into the journal's distinction between started and pending.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/jobs.py",
+          "line": 74,
+          "anchor": "recover_generation(workspace)"
+        },
+        {
+          "path": "workbench/generation.py",
+          "line": 280,
+          "anchor": "if state == \"started\" else \"not_run\""
+        }
+      ]
+    },
+    {
+      "id": "p05",
+      "corpus": "project",
+      "split": "development",
+      "category": "cross_file",
+      "question": "How is unknown usage represented in cost reporting?",
+      "criterion": "Connect the count of unknown attempts with missing token totals and nullable cost.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/generation.py",
+          "line": 258,
+          "anchor": "unknown = sum"
+        },
+        {
+          "path": "qa/execution.py",
+          "line": 360,
+          "anchor": "None if missing[field]"
+        },
+        {
+          "path": "qa/execution.py",
+          "line": 361,
+          "anchor": "cost = None"
+        }
+      ]
+    },
+    {
+      "id": "p06",
+      "corpus": "project",
+      "split": "development",
+      "category": "function",
+      "question": "Why can a plan be consumed only once?",
+      "criterion": "Identify the exclusive execution directory and already-consumed response.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/generation.py",
+          "line": 374,
+          "anchor": "execution.mkdir(exist_ok=False)"
+        },
+        {
+          "path": "workbench/generation.py",
+          "line": 222,
+          "anchor": "This generation plan was already consumed"
+        }
+      ]
+    },
+    {
+      "id": "p07",
+      "corpus": "project",
+      "split": "development",
+      "category": "failure",
+      "question": "What happens to preparation when one resource fails to build?",
+      "criterion": "Independent stages record failure and the final status can be partial.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/preparation.py",
+          "line": 165,
+          "anchor": "except Exception as error"
+        },
+        {
+          "path": "workbench/preparation.py",
+          "line": 268,
+          "anchor": "record[\"status\"] = \"ready\""
+        }
+      ]
+    },
+    {
+      "id": "p08",
+      "corpus": "project",
+      "split": "development",
+      "category": "cross_file",
+      "question": "Where does the legacy answering path reject citations fabricated by a model?",
+      "criterion": "Trace validation after model return and the allowed evidence ID check.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "qa/answering.py",
+          "line": 171,
+          "anchor": "answer = validate_answer(response.text"
+        },
+        {
+          "path": "qa/answering.py",
+          "line": 115,
+          "anchor": "or any(not isinstance(c, str) or c not in sources"
+        }
+      ]
+    },
+    {
+      "id": "p09",
+      "corpus": "project",
+      "split": "development",
+      "category": "absent",
+      "question": "Which Redis key stores each browser job's lease?",
+      "criterion": "Report insufficient evidence for Redis leases in this version.",
+      "parent": null,
+      "expected_status": "insufficient_context",
+      "evidence": []
+    },
+    {
+      "id": "p10",
+      "corpus": "project",
+      "split": "development",
+      "category": "function",
+      "question": "How does local JSON storage publish updates atomically?",
+      "criterion": "Describe syncing the temporary file and replacing the target.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/storage.py",
+          "line": 62,
+          "anchor": "os.fsync(handle"
+        },
+        {
+          "path": "workbench/storage.py",
+          "line": 63,
+          "anchor": "os.replace(temporary"
+        }
+      ]
+    },
+    {
+      "id": "f07",
+      "corpus": "fixture",
+      "split": "reserved",
+      "category": "function",
+      "question": "What does a successful `send_request` return?",
+      "criterion": "Identify the input URL as the return value.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "client.py",
+          "line": 24,
+          "anchor": "return url"
+        }
+      ]
+    },
+    {
+      "id": "f08",
+      "corpus": "fixture",
+      "split": "reserved",
+      "category": "follow_up",
+      "question": "And what default timeout does it use?",
+      "criterion": "Tie the parameter default to the module constant.",
+      "parent": "f07",
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "client.py",
+          "line": 5,
+          "anchor": "DEFAULT_TIMEOUT = 10"
+        },
+        {
+          "path": "client.py",
+          "line": 19,
+          "anchor": "timeout: int = DEFAULT_TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "f09",
+      "corpus": "fixture",
+      "split": "reserved",
+      "category": "absent",
+      "question": "Where is the exponential backoff delay computed?",
+      "criterion": "Abstain from giving a retry implementation.",
+      "parent": null,
+      "expected_status": "insufficient_context",
+      "evidence": []
+    },
+    {
+      "id": "p11",
+      "corpus": "project",
+      "split": "reserved",
+      "category": "failure",
+      "question": "Where does a second concurrent job get rejected?",
+      "criterion": "Locate the active-job guard and HTTP 409.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/jobs.py",
+          "line": 205,
+          "anchor": "Another task is running"
+        }
+      ]
+    },
+    {
+      "id": "p12",
+      "corpus": "project",
+      "split": "reserved",
+      "category": "cross_file",
+      "question": "How are mutating browser requests bound to this workbench session?",
+      "criterion": "Connect FastAPI middleware installation to origin and CSRF token comparison.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/server.py",
+          "line": 72,
+          "anchor": "app.add_middleware(WorkbenchBoundary"
+        },
+        {
+          "path": "workbench/security.py",
+          "line": 68,
+          "anchor": "if origins != [origin]"
+        },
+        {
+          "path": "workbench/security.py",
+          "line": 74,
+          "anchor": "or not secrets.compare_digest"
+        }
+      ]
+    },
+    {
+      "id": "p13",
+      "corpus": "project",
+      "split": "reserved",
+      "category": "function",
+      "question": "How does the Responses transport limit response size?",
+      "criterion": "Locate bounded read and the oversize rejection.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "qa/provider.py",
+          "line": 191,
+          "anchor": "raw = response.read(MAX_RESPONSE_BYTES + 1)"
+        },
+        {
+          "path": "qa/provider.py",
+          "line": 205,
+          "anchor": "if len(raw) > MAX_RESPONSE_BYTES"
+        }
+      ]
+    },
+    {
+      "id": "p14",
+      "corpus": "project",
+      "split": "reserved",
+      "category": "absent",
+      "question": "Where is the Celery retry queue for judge tasks configured?",
+      "criterion": "Decline to invent a queue configuration.",
+      "parent": null,
+      "expected_status": "insufficient_context",
+      "evidence": []
+    },
+    {
+      "id": "p15",
+      "corpus": "project",
+      "split": "reserved",
+      "category": "failure",
+      "question": "Where is reuse of a damaged cached artifact refused?",
+      "criterion": "Identify hash verification and error that preserves existing bytes.",
+      "parent": null,
+      "expected_status": "answered",
+      "evidence": [
+        {
+          "path": "workbench/preparation.py",
+          "line": 89,
+          "anchor": "or _sha256(path) !="
+        },
+        {
+          "path": "workbench/preparation.py",
+          "line": 91,
+          "anchor": "Resource cache checksum or binding mismatch"
+        }
+      ]
+    }
+  ]
+}

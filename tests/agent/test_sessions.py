@@ -113,3 +113,11 @@ def test_budget_limits_and_model_failure(prepared, monkeypatch):
     t = sessions.execute(ws, q["session_id"], q["turn_id"], lambda: False, model=Broken())
     assert t["status"] == "outcome_unknown" and t["api_calls"] == 1
     assert t["usage"]["tokens"]["input_tokens"] is None
+
+
+def test_oversize_payload_never_starts_model_request(prepared, monkeypatch):
+    ws, p = prepared
+    sessions.claim(ws, p)
+    monkeypatch.setattr(sessions, "estimate_input_tokens", lambda _: sessions.INPUT_LIMIT + 1)
+    t = sessions.execute(ws, p["session_id"], p["turn_id"], lambda: False)
+    assert t["status"] == "budget_exhausted" and t["requests"] == []

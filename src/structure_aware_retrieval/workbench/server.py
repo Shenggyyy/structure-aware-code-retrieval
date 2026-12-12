@@ -34,7 +34,7 @@ from structure_aware_retrieval.workbench.security import (
     WorkbenchJSONResponse,
     read_payload,
 )
-from structure_aware_retrieval.workbench.storage import read_json, safe_path, workspace_root
+from structure_aware_retrieval.workbench.storage import safe_path, workspace_root
 
 _RECORD_ID = re.compile(r"[0-9a-f]{32}")
 _REPOSITORY_ID = re.compile(r"[0-9a-f]{64}")
@@ -216,7 +216,7 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
 
     @app.get("/api/agent/sessions/{sid}/{tid}")
     def agent_turn(sid: str, tid: str):
-        return read_json(service.workspace, sessions.turn_path(sid, tid))
+        return sessions.read_turn(service.workspace, sid, tid)
 
     @app.post("/api/agent/session", status_code=201)
     async def new_agent_session(request: Request):

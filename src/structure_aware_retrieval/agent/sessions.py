@@ -18,11 +18,12 @@ from structure_aware_retrieval.agent.loop import (
     VERSION,
     investigate,
 )
-from structure_aware_retrieval.agent.tools import SnapshotTools
+from structure_aware_retrieval.agent.provider import AgentModel
+from structure_aware_retrieval.agent.tools import SnapshotTools, encoded
 from structure_aware_retrieval.models import stable_id
 from structure_aware_retrieval.qa.assessment_plan import estimate_input_tokens
 from structure_aware_retrieval.qa.execution import _usage
-from structure_aware_retrieval.qa.provider import ModelProviderError, OpenAIModel
+from structure_aware_retrieval.qa.provider import ModelProviderError
 from structure_aware_retrieval.workbench.comparison import _now
 from structure_aware_retrieval.workbench.generation import (
     GENERATION_MODEL,
@@ -83,35 +84,52 @@ def create_session(workspace: Path, repository_id: str):
     return session
 
 
+def read_session(workspace, sid):
+    session = read_json(workspace, session_path(sid) + "/session.json")
+    if session.get("version") != VERSION or session.get("session_id") != sid:
+        raise ValueError("Invalid session binding")
+    return session
+
+
 def list_sessions(workspace):
     directory = safe_path(workspace, ROOT)
     if not directory.exists():
         return []
-    return sorted(
-        [
-            read_json(workspace, session_path(p.name) + "/session.json")
-            for p in directory.iterdir()
-            if re.fullmatch("[0-9a-f]{32}", p.name)
-        ],
-        key=lambda s: s["created_at"],
-        reverse=True,
-    )
+    rows = []
+    for folder in directory.iterdir():
+        if re.fullmatch("[0-9a-f]{32}", folder.name):
+            try:
+                rows.append(read_session(workspace, folder.name))
+            except (OSError, ValueError):
+                rows.append({"session_id": folder.name, "status": "unreadable"})
+    return sorted(rows, key=lambda s: s.get("created_at", ""), reverse=True)
 
 
 def turn_path(sid, tid):
     return f"{session_path(sid)}/turns/{identifier(tid)}.json"
 
 
+def read_turn(workspace, sid, tid):
+    session = read_session(workspace, sid)
+    turn = read_json(workspace, turn_path(sid, tid))
+    if turn.get("turn_id") != tid or any(
+        turn.get(k) != session.get(k)
+        for k in ("version", "session_id", "snapshot_id", "repository_id")
+    ):
+        raise ValueError("Invalid turn binding")
+    return turn
+
+
 def turns(workspace, sid):
     directory = safe_path(workspace, session_path(sid) + "/turns")
     if not directory.exists():
         return []
-    records = [read_json(workspace, turn_path(sid, p.stem)) for p in directory.glob("*.json")]
+    records = [read_turn(workspace, sid, p.stem) for p in directory.glob("*.json")]
     return sorted(records, key=lambda r: r["created_at"])
 
 
 def session_detail(workspace, sid):
-    session = read_json(workspace, session_path(sid) + "/session.json")
+    session = read_session(workspace, sid)
     return session | {
         "turns": [
             {k: r[k] for k in ("turn_id", "question", "status", "created_at")}
@@ -135,7 +153,7 @@ def save(workspace, turn):
 
 def claim(workspace, payload):
     sid, tid = identifier(payload.get("session_id")), identifier(payload.get("turn_id"))
-    session = read_json(workspace, session_path(sid) + "/session.json")
+    session = read_session(workspace, sid)
     if session["repository_id"] != payload.get("repository_id"):
         raise ValueError("Select a new session when switching repositories")
     if safe_path(workspace, turn_path(sid, tid)).exists():
@@ -191,9 +209,18 @@ def interrupt(workspace, turn):
 
 def recover(workspace):
     for session in list_sessions(workspace):
-        for turn in turns(workspace, session["session_id"]):
-            if turn["status"] in {"running", "queued"}:
-                interrupt(workspace, turn)
+        sid = session["session_id"]
+        if session.get("status") == "unreadable":
+            continue
+        directory = safe_path(workspace, session_path(sid) + "/turns")
+        for path in directory.glob("*.json"):
+            try:
+                turn = read_turn(workspace, sid, path.stem)
+                if turn["status"] in {"running", "queued"}:
+                    interrupt(workspace, turn)
+            except (KeyError, ValueError, OSError, TypeError):
+                # Preserve damaged bytes and continue recovering independent turns.
+                continue
 
 
 def history(workspace, sid):
@@ -238,7 +265,7 @@ def bounded_response(model, messages, deadline, stopped):
 
 
 def execute(workspace, sid, tid, stopped: Callable, *, model=None):
-    turn = read_json(workspace, turn_path(sid, tid))
+    turn = read_turn(workspace, sid, tid)
     if turn["status"] != "queued":
         raise FileExistsError("Turn was already started")
     started = time.monotonic()
@@ -261,13 +288,15 @@ def execute(workspace, sid, tid, stopped: Callable, *, model=None):
         remaining = deadline - time.monotonic()
         if remaining <= 0 or stopped():
             raise TurnStopped("timed_out" if remaining <= 0 else "cancelled")
-        adapter = OpenAIModel(
+        adapter = AgentModel(
             **(SETTINGS | {"timeout_seconds": min(20, remaining)}),
             output_schema=SCHEMA,
             schema_name="repository_agent_decision",
         )
         payload = adapter.request_payload(messages)
-        estimate = estimate_input_tokens(payload)
+        estimate = estimate_input_tokens(
+            payload | {"input": [{"content": encoded(item)} for item in payload["input"]]}
+        )
         if estimate > INPUT_LIMIT or len(turn["requests"]) >= turn["plan"]["max_calls"]:
             raise TurnStopped("budget_exhausted")
         request = {
@@ -301,6 +330,7 @@ def execute(workspace, sid, tid, stopped: Callable, *, model=None):
             provider_id=response.request_id,
             response_id=response.response_id,
             returned_model=response.model,
+            decision_text=response.text,
         )
         save(workspace, turn)
         try:

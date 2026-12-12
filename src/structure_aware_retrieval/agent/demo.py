@@ -1,6 +1,7 @@
 """Deterministic offline decision fixture for UI and transport tests."""
 
 import json
+import re
 
 from structure_aware_retrieval.agent.tools import encoded
 from structure_aware_retrieval.qa.provider import ModelResponse
@@ -25,7 +26,8 @@ class DemoModel:
         ):
             action, args = "related_symbols", {"symbol_id": previous[-1]["symbol_id"]}
         elif not observations:
-            action, args = "search_code", {"query": question[:240]}
+            symbol = re.search(r"`([A-Za-z_][A-Za-z_0-9.]*)`", question)
+            action, args = "search_code", {"query": symbol[1] if symbol else question[:240]}
         else:
             result = observations[-1]["result"]
             items = result.get("items", [])

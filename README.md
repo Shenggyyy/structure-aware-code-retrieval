@@ -2,6 +2,25 @@
 
 # Structure-Aware Code Retrieval and Evaluation for Repository-Level LLM Applications
 
+## Python repository investigation agent
+
+Ask how a function works, trace an implementation across files, or locate an error path.
+The FastAPI workbench now includes a LangGraph agent that chooses among code search,
+source reads and static relationships. Follow-up questions share a pinned snapshot.
+Each turn saves the tool events, cited lines, request state, token usage and estimated cost.
+
+```powershell
+uv run --locked sacr workbench serve
+```
+
+Open [the agent](http://127.0.0.1:8765/agent). Import a repository from the linked
+workbench first. The agent needs the index and graph only. Offline demo mode uses a
+deterministic decision fixture. OpenAI mode asks for approval for each paid turn.
+The [agent guide](docs/agent-v1.md) includes a zero-cost replay of three real acceptance
+turns, including a failed decision and a successful recovery from a tool error.
+
+## Original retrieval and QA delivery
+
 **Does repository structure help retrieve the right code for LLM questions?**
 This Python CS / AI Systems project compares BM25, Dense, Hybrid, Symbol-aware and
 Structure-aware retrieval, then uses the retrieved evidence for cited repository QA.

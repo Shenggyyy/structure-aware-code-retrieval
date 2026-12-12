@@ -71,7 +71,7 @@ class SnapshotTools:
         try:
             args = CONTRACTS[name].model_validate(arguments)
             if isinstance(args, Search):
-                hits = self.searcher.search(args.query, top_k=8)
+                hits = self.searcher.search(args.query, top_k=9)
                 rows = [self.location(h.symbol_id) | {"match_line": h.start_line} for h in hits]
             elif isinstance(args, Read):
                 sym = self.symbols[args.symbol_id]

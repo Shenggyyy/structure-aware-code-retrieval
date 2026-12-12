@@ -1,0 +1,245 @@
+{
+  "version": "repository-agent-v1",
+  "session_id": "3ec984655eb14aab80ed7f29b88e9c48",
+  "repository_id": "81a617ee40d2a0e62df5026fbf54ff1b6338dfd0eb0019ba65e9603b7ad11f19",
+  "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+  "created_at": "2026-12-12T03:09:08.488485+00:00",
+  "turn_id": "02c2d34d439045d78404f0d81621bc9c",
+  "question": "Which test covers that function, and what does it assert?",
+  "mode": "openai",
+  "plan": {
+    "version": "repository-agent-v1",
+    "model": "gpt-5.4-mini-2026-03-17",
+    "max_calls": 6,
+    "retries": 0,
+    "input_limit": 26000,
+    "output_limit": 1024,
+    "pricing": {
+      "input_per_million": 0.75,
+      "output_per_million": 4.5,
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+      "as_of": "2026-09-09"
+    },
+    "estimated_usd": 0.144648
+  },
+  "budget_usd": 0.144648,
+  "status": "answered",
+  "events": [
+    {
+      "name": "search_code",
+      "arguments": {
+        "query": "calculate_checksum"
+      },
+      "call_id": "call_557a35d95aa04ec2b6a0608457ecbf32",
+      "event_id": "fbacdc05b3884ddb960dfaaee745d311",
+      "status": "completed",
+      "started_at": "2026-12-12T03:09:11.168756+00:00",
+      "result": {
+        "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+        "ok": true,
+        "items": [
+          {
+            "symbol_id": "9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f",
+            "name": "client.calculate_checksum",
+            "path": "client.py",
+            "start_line": 27,
+            "end_line": 29,
+            "match_line": 27
+          },
+          {
+            "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+            "name": "tests.test_client.test_checksum",
+            "path": "tests/test_client.py",
+            "start_line": 4,
+            "end_line": 5,
+            "match_line": 4
+          },
+          {
+            "symbol_id": "d4363f678b03883d49acc3fa8f22c72d644ef700e58821c923eb4cd409879192",
+            "name": "tests.test_client",
+            "path": "tests/test_client.py",
+            "start_line": 1,
+            "end_line": 5,
+            "match_line": 1
+          }
+        ],
+        "limit_reached": false
+      },
+      "elapsed_ms": 4.468
+    },
+    {
+      "name": "read_code",
+      "arguments": {
+        "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+        "start_line": 1,
+        "end_line": 20
+      },
+      "call_id": "call_b6c9d61af1fd4e29abb5199407b9d56e",
+      "event_id": "4db95df6e9ce4d1f9a64f49b14631714",
+      "status": "error",
+      "started_at": "2026-12-12T03:09:14.529833+00:00",
+      "result": {
+        "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+        "ok": false,
+        "error": "range_outside_symbol"
+      },
+      "elapsed_ms": 3.492
+    },
+    {
+      "name": "read_code",
+      "arguments": {
+        "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+        "start_line": 4,
+        "end_line": 5
+      },
+      "call_id": "call_b22fcbd28a10493896ae3e1634cdcc3d",
+      "event_id": "b847b2076c3d42818ba1f42ab700d896",
+      "status": "completed",
+      "started_at": "2026-12-12T03:09:15.827058+00:00",
+      "result": {
+        "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+        "ok": true,
+        "evidence": {
+          "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+          "name": "tests.test_client.test_checksum",
+          "path": "tests/test_client.py",
+          "start_line": 4,
+          "end_line": 5,
+          "text": "def test_checksum():\n    assert calculate_checksum(b\"abc\") == 294\n",
+          "id": "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3",
+          "truncated": false
+        }
+      },
+      "elapsed_ms": 4.828
+    }
+  ],
+  "requests": [
+    {
+      "id": "b1b865eef3fb252b4f94db2a0a07d24371896f11323dce13d625b2b8d6a8ac16",
+      "estimated_input_tokens": 8128,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:09:09.752661+00:00",
+      "elapsed_ms": 1406.0,
+      "usage": {
+        "input_tokens": 789,
+        "output_tokens": 19,
+        "total_tokens": 808,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_473e6dae426840e4b782521a87628f3a",
+      "response_id": "resp_0c8c526125f93b71016b1cbad5e9f087d0a170f46d1d799d7f",
+      "returned_model": "gpt-5.4-mini-2026-03-17",
+      "decision_text": "{\"action\":\"search_code\",\"arguments_json\":\"{\\\"query\\\":\\\"calculate_checksum\\\"}\",\"call_id\":\"call_557a35d95aa04ec2b6a0608457ecbf32\"}"
+    },
+    {
+      "id": "30811573b64e8de50e71338d54b038f822fb97d5292b26b61bb55f205ea301ce",
+      "estimated_input_tokens": 9110,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:09:11.177756+00:00",
+      "elapsed_ms": 3343.0,
+      "usage": {
+        "input_tokens": 1078,
+        "output_tokens": 65,
+        "total_tokens": 1143,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_14eaa05a88af48b2876995047925ddd5",
+      "response_id": "resp_02f340f22053199d016b1cbad8c39487d09737b81628f1ba72",
+      "returned_model": "gpt-5.4-mini-2026-03-17",
+      "decision_text": "{\"action\":\"read_code\",\"arguments_json\":\"{\\\"symbol_id\\\":\\\"f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41\\\",\\\"start_line\\\":1,\\\"end_line\\\":20}\",\"call_id\":\"call_b6c9d61af1fd4e29abb5199407b9d56e\"}"
+    },
+    {
+      "id": "9733e6830b4f6cbb68b156d8c91415a73096f948568a104d5abe2e6f87fdf5a4",
+      "estimated_input_tokens": 9562,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:09:14.537838+00:00",
+      "elapsed_ms": 1281.0,
+      "usage": {
+        "input_tokens": 1208,
+        "output_tokens": 65,
+        "total_tokens": 1273,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_19534fc573114321bc0bd412ffecdf4d",
+      "response_id": "resp_00f67c608169812e016b1cbada9a5887d0b487ad4d689d387c",
+      "returned_model": "gpt-5.4-mini-2026-03-17",
+      "decision_text": "{\"action\":\"read_code\",\"arguments_json\":\"{\\\"symbol_id\\\":\\\"f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41\\\",\\\"start_line\\\":4,\\\"end_line\\\":5}\",\"call_id\":\"call_b22fcbd28a10493896ae3e1634cdcc3d\"}"
+    },
+    {
+      "id": "d7f1e1181b705a7402f101646f68300ce722ce7fa507d5d117f1dc910cad0d43",
+      "estimated_input_tokens": 10372,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "state": "returned",
+      "started_at": "2026-12-12T03:09:15.838980+00:00",
+      "elapsed_ms": 2250.0,
+      "usage": {
+        "input_tokens": 1469,
+        "output_tokens": 105,
+        "total_tokens": 1574,
+        "cached_tokens": 1024,
+        "reasoning_tokens": 0
+      },
+      "provider_id": "req_3d9f65200d2444b4929190f867506486",
+      "response_id": "resp_03613ffcfc52e647016b1cbadbf13c87d098ad4ea50577543f",
+      "returned_model": "gpt-5.4-mini-2026-03-17",
+      "decision_text": "{\"action\":\"answered\",\"arguments_json\":\"{}\",\"message\":\"\",\"claims\":[{\"text\":\"The test is `tests.test_client.test_checksum` in `tests/test_client.py`. It asserts that `calculate_checksum(b\\\"abc\\\") == 294`.\",\"citations\":[\"67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3\"]}]}"
+    }
+  ],
+  "answer": {
+    "status": "answered",
+    "claims": [
+      {
+        "text": "The test is `tests.test_client.test_checksum` in `tests/test_client.py`. It asserts that `calculate_checksum(b\"abc\") == 294`.",
+        "citations": [
+          "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3"
+        ]
+      }
+    ],
+    "sources": {
+      "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3": {
+        "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+        "name": "tests.test_client.test_checksum",
+        "path": "tests/test_client.py",
+        "start_line": 4,
+        "end_line": 5,
+        "text": "def test_checksum():\n    assert calculate_checksum(b\"abc\") == 294\n",
+        "id": "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3",
+        "truncated": false
+      }
+    }
+  },
+  "usage": {
+    "tokens": {
+      "input_tokens": 4544,
+      "output_tokens": 254,
+      "total_tokens": 4798,
+      "cached_tokens": 1024,
+      "reasoning_tokens": 0
+    },
+    "observed_token_subtotals": {
+      "input_tokens": 4544,
+      "output_tokens": 254,
+      "total_tokens": 4798,
+      "cached_tokens": 1024,
+      "reasoning_tokens": 0
+    },
+    "calls_missing_token_counts": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "cached_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "cost_usd_at_frozen_uncached_rates": 0.004551,
+    "cost_note": "Projection from reported usage at frozen uncached rates; not an invoice. Unknown usage makes total cost unavailable."
+  },
+  "api_calls": 4,
+  "finished_at": "2026-12-12T03:09:18.103099+00:00",
+  "elapsed_ms": 9563.0
+}

@@ -216,6 +216,9 @@ class OpenAIModel:
                 "OpenAI returned invalid JSON.",
                 response_metadata=_response_metadata(None, request_id),
             ) from None
+        return self.parse_response(envelope, request_id)
+
+    def parse_response(self, envelope: object, request_id: object) -> ModelResponse:
         return _parse_response(envelope, request_id)
 
 

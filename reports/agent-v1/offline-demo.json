@@ -1,0 +1,441 @@
+{
+  "version": "agent-demo-v1",
+  "source_commit": "5c2fdf27d1a1f45cda8c420a4a0f445ce79e9bfa",
+  "source_subtree": "tests/fixtures/sample_repo",
+  "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+  "session_id": "510b1ccee9ce40aaaf01c9872bb8c0e7",
+  "mode": "offline_fixture",
+  "approval_usd": null,
+  "max_requests": 0,
+  "retries": 0,
+  "judge_calls": 0,
+  "turns": [
+    {
+      "turn_id": "a5ae61b15f2b40078e6cbdc3ecc3656c",
+      "question": "How does `calculate_checksum` compute its result?",
+      "status": "answered",
+      "answer": {
+        "status": "answered",
+        "claims": [
+          {
+            "text": "def calculate_checksum(payload: bytes) -> int:\n    \"\"\"Calculate a checksum for payload bytes.\"\"\"\n    return sum(payload)\n",
+            "citations": [
+              "483ed7b46dc702f6f4a033692cbdecdb895ac0ba4062e0b3e9564ad05dcbab93"
+            ]
+          }
+        ],
+        "sources": {
+          "483ed7b46dc702f6f4a033692cbdecdb895ac0ba4062e0b3e9564ad05dcbab93": {
+            "symbol_id": "9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f",
+            "name": "client.calculate_checksum",
+            "path": "client.py",
+            "start_line": 27,
+            "end_line": 29,
+            "text": "def calculate_checksum(payload: bytes) -> int:\n    \"\"\"Calculate a checksum for payload bytes.\"\"\"\n    return sum(payload)\n",
+            "id": "483ed7b46dc702f6f4a033692cbdecdb895ac0ba4062e0b3e9564ad05dcbab93",
+            "truncated": false
+          }
+        }
+      },
+      "events": [
+        {
+          "name": "search_code",
+          "arguments": {
+            "query": "calculate_checksum"
+          },
+          "event_id": "ccefa68eb4e74786b4ec8516988f89c7",
+          "status": "completed",
+          "started_at": "2026-12-12T03:10:16.760030+00:00",
+          "result": {
+            "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+            "ok": true,
+            "items": [
+              {
+                "symbol_id": "9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f",
+                "name": "client.calculate_checksum",
+                "path": "client.py",
+                "start_line": 27,
+                "end_line": 29,
+                "match_line": 27
+              },
+              {
+                "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+                "name": "tests.test_client.test_checksum",
+                "path": "tests/test_client.py",
+                "start_line": 4,
+                "end_line": 5,
+                "match_line": 4
+              },
+              {
+                "symbol_id": "d4363f678b03883d49acc3fa8f22c72d644ef700e58821c923eb4cd409879192",
+                "name": "tests.test_client",
+                "path": "tests/test_client.py",
+                "start_line": 1,
+                "end_line": 5,
+                "match_line": 1
+              }
+            ],
+            "limit_reached": false
+          },
+          "elapsed_ms": 3.694
+        },
+        {
+          "name": "read_code",
+          "arguments": {
+            "symbol_id": "9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f"
+          },
+          "event_id": "602b7156e31e4cc2aa34e198cb576673",
+          "status": "completed",
+          "started_at": "2026-12-12T03:10:16.777032+00:00",
+          "result": {
+            "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+            "ok": true,
+            "evidence": {
+              "symbol_id": "9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f",
+              "name": "client.calculate_checksum",
+              "path": "client.py",
+              "start_line": 27,
+              "end_line": 29,
+              "text": "def calculate_checksum(payload: bytes) -> int:\n    \"\"\"Calculate a checksum for payload bytes.\"\"\"\n    return sum(payload)\n",
+              "id": "483ed7b46dc702f6f4a033692cbdecdb895ac0ba4062e0b3e9564ad05dcbab93",
+              "truncated": false
+            }
+          },
+          "elapsed_ms": 3.993
+        }
+      ],
+      "requests": [
+        {
+          "id": "169bec68c4a5563ea350a5920076407392493f47a53713155c62ab54f91ede32",
+          "estimated_input_tokens": 8006,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:16.752030+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"search_code\",\"arguments_json\":\"{\\\"query\\\":\\\"calculate_checksum\\\"}\"}"
+        },
+        {
+          "id": "e29f10cce7d58d9ffd374963148d9507a44a644b2e44060c7dbd5521112084b7",
+          "estimated_input_tokens": 8859,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:16.768030+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"read_code\",\"arguments_json\":\"{\\\"symbol_id\\\":\\\"9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f\\\"}\"}"
+        },
+        {
+          "id": "5fe9c59ca1fcf698027500e62425aed0c2225caf9eb5c50781e8c1f102fb946b",
+          "estimated_input_tokens": 9563,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:16.786034+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"answered\",\"claims\":[{\"text\":\"def calculate_checksum(payload: bytes) -> int:\\n    \\\"\\\"\\\"Calculate a checksum for payload bytes.\\\"\\\"\\\"\\n    return sum(payload)\\n\",\"citations\":[\"483ed7b46dc702f6f4a033692cbdecdb895ac0ba4062e0b3e9564ad05dcbab93\"]}]}"
+        }
+      ],
+      "usage": {
+        "tokens": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "observed_token_subtotals": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "calls_missing_token_counts": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost_usd_at_frozen_uncached_rates": 0.0,
+        "cost_note": "Projection from reported usage at frozen uncached rates; not an invoice. Unknown usage makes total cost unavailable."
+      },
+      "api_calls": 0,
+      "elapsed_ms": 1062.0
+    },
+    {
+      "turn_id": "576a824c01f843d69de0da4cf6084f3b",
+      "question": "Which test covers that function, and what does it assert?",
+      "status": "answered",
+      "answer": {
+        "status": "answered",
+        "claims": [
+          {
+            "text": "def test_checksum():\n    assert calculate_checksum(b\"abc\") == 294\n",
+            "citations": [
+              "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3"
+            ]
+          }
+        ],
+        "sources": {
+          "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3": {
+            "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+            "name": "tests.test_client.test_checksum",
+            "path": "tests/test_client.py",
+            "start_line": 4,
+            "end_line": 5,
+            "text": "def test_checksum():\n    assert calculate_checksum(b\"abc\") == 294\n",
+            "id": "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3",
+            "truncated": false
+          }
+        }
+      },
+      "events": [
+        {
+          "name": "related_symbols",
+          "arguments": {
+            "symbol_id": "9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f"
+          },
+          "event_id": "c199e75b66b84014b17665cc2dd8abf0",
+          "status": "completed",
+          "started_at": "2026-12-12T03:10:17.009162+00:00",
+          "result": {
+            "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+            "ok": true,
+            "items": [
+              {
+                "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+                "name": "tests.test_client.test_checksum",
+                "path": "tests/test_client.py",
+                "start_line": 4,
+                "end_line": 5,
+                "kind": "test",
+                "direction": "in",
+                "confidence": "heuristic",
+                "site": [
+                  "tests/test_client.py",
+                  5
+                ]
+              },
+              {
+                "symbol_id": "d4363f678b03883d49acc3fa8f22c72d644ef700e58821c923eb4cd409879192",
+                "name": "tests.test_client",
+                "path": "tests/test_client.py",
+                "start_line": 1,
+                "end_line": 5,
+                "kind": "import",
+                "direction": "in",
+                "confidence": "static",
+                "site": [
+                  "tests/test_client.py",
+                  1
+                ]
+              },
+              {
+                "symbol_id": "810ea4b81f6d92d6ef180e8770d44ad62e45101d76a4315d912486c89f024429",
+                "name": "client",
+                "path": "client.py",
+                "start_line": 1,
+                "end_line": 32,
+                "kind": "containment",
+                "direction": "in",
+                "confidence": "static",
+                "site": [
+                  "client.py",
+                  27
+                ]
+              }
+            ],
+            "limit_reached": false
+          },
+          "elapsed_ms": 3.805
+        },
+        {
+          "name": "read_code",
+          "arguments": {
+            "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41"
+          },
+          "event_id": "1eedd04a925d4ff0a4926987f1778c2b",
+          "status": "completed",
+          "started_at": "2026-12-12T03:10:17.027906+00:00",
+          "result": {
+            "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+            "ok": true,
+            "evidence": {
+              "symbol_id": "f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41",
+              "name": "tests.test_client.test_checksum",
+              "path": "tests/test_client.py",
+              "start_line": 4,
+              "end_line": 5,
+              "text": "def test_checksum():\n    assert calculate_checksum(b\"abc\") == 294\n",
+              "id": "67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3",
+              "truncated": false
+            }
+          },
+          "elapsed_ms": 3.997
+        }
+      ],
+      "requests": [
+        {
+          "id": "0553e41d97d8ac68137b3e12ae9f95bfeb7ebadd8de9e28bb7a12b8e6d8abdad",
+          "estimated_input_tokens": 9012,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:17.000767+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"related_symbols\",\"arguments_json\":\"{\\\"symbol_id\\\":\\\"9fc3c419ff18bbbecd5773508788731b47aa9d22d24aef70714dba1a4df9969f\\\"}\"}"
+        },
+        {
+          "id": "a37a5ad25aa7f3cb9630eb9bcd8046c22e61027f1bda1c5940f0472d2cc65a46",
+          "estimated_input_tokens": 10158,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:17.017905+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"read_code\",\"arguments_json\":\"{\\\"symbol_id\\\":\\\"f10d4bbbee11eab1123dd181e37ac845d0e598220573db5bfe7b7aa8edcd6e41\\\"}\"}"
+        },
+        {
+          "id": "93b6a4fad996e877bc5ffe541a3882e876233d05383f23478dad559c9981d5b0",
+          "estimated_input_tokens": 10808,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:17.036907+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"answered\",\"claims\":[{\"text\":\"def test_checksum():\\n    assert calculate_checksum(b\\\"abc\\\") == 294\\n\",\"citations\":[\"67d60f34c88faaf9cdf535e443a8671881bacecfb8a9d7b1b9f09752b9d141b3\"]}]}"
+        }
+      ],
+      "usage": {
+        "tokens": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "observed_token_subtotals": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "calls_missing_token_counts": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost_usd_at_frozen_uncached_rates": 0.0,
+        "cost_note": "Projection from reported usage at frozen uncached rates; not an invoice. Unknown usage makes total cost unavailable."
+      },
+      "api_calls": 0,
+      "elapsed_ms": 156.0
+    },
+    {
+      "turn_id": "07ecea1a003c43ec8f2bbaa78023ed11",
+      "question": "Where is the `KafkaConsumer` configured in this repository?",
+      "status": "insufficient_context",
+      "answer": {
+        "status": "insufficient_context",
+        "claims": [],
+        "sources": {}
+      },
+      "events": [
+        {
+          "name": "search_code",
+          "arguments": {
+            "query": "KafkaConsumer"
+          },
+          "event_id": "1ade44126d8f4fd4a3f34493cc07889e",
+          "status": "completed",
+          "started_at": "2026-12-12T03:10:17.303959+00:00",
+          "result": {
+            "snapshot_id": "72eb0fd2df43f2a84d9c59da53e41b664f9d9c8590ed5e010723444f36703581",
+            "ok": true,
+            "items": [],
+            "limit_reached": false
+          },
+          "elapsed_ms": 3.431
+        }
+      ],
+      "requests": [
+        {
+          "id": "a669c93ac63784cb71c1107c43531eb731d4e4c34b219fb77debed90b4adc1d9",
+          "estimated_input_tokens": 9898,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:17.295955+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"search_code\",\"arguments_json\":\"{\\\"query\\\":\\\"KafkaConsumer\\\"}\"}"
+        },
+        {
+          "id": "6898b16987c2c4a74e4f31a5194602f3494104c4b2b54b33dc1b021cf80bc815",
+          "estimated_input_tokens": 10136,
+          "model": "offline_fixture",
+          "state": "returned",
+          "started_at": "2026-12-12T03:10:17.311960+00:00",
+          "elapsed_ms": 0.0,
+          "usage": {},
+          "provider_id": null,
+          "response_id": null,
+          "returned_model": "offline_fixture",
+          "decision_text": "{\"action\":\"insufficient_context\",\"claims\":[]}"
+        }
+      ],
+      "usage": {
+        "tokens": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "observed_token_subtotals": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "calls_missing_token_counts": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost_usd_at_frozen_uncached_rates": 0.0,
+        "cost_note": "Projection from reported usage at frozen uncached rates; not an invoice. Unknown usage makes total cost unavailable."
+      },
+      "api_calls": 0,
+      "elapsed_ms": 187.0
+    }
+  ]
+}
