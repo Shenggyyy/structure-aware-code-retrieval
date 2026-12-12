@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.141.1,<0.142",
+    "langgraph>=1,<2",
     "pathspec>=0.12,<2",
     "rank-bm25>=0.2.2,<0.3",
     "typer>=0.16,<1",
