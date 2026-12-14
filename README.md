@@ -41,7 +41,7 @@ uv run --locked sacr workbench serve --workspace artifacts/agent-replay/workspac
 powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
 ```
 
-脚本只把 `.env.local` 里的 key 加载到本次服务进程，并忽略系统里同名的全局环境变量，因此不同项目可以各用一组 key。它还会安装向量依赖、首次下载向量模型，并在检测到本机代理（环境变量或 Windows 系统代理）时自动加上 `--git-proxy`。选好模型后，每轮仍需确认费用。
+脚本只把 `.env.local` 里的 key 加载到本次服务进程，`.env.local` 里填了的 key 优先，没填的沿用系统里同名的全局环境变量，因此不同项目可以各用一组 key。它还会安装向量依赖、首次下载向量模型，并在检测到本机代理（环境变量或 Windows 系统代理）时自动加上 `--git-proxy`。选好模型后，每轮仍需确认费用。
 
 可选的启动开关（默认都关闭）：
 

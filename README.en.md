@@ -41,7 +41,7 @@ Each project uses its own API keys: copy `.env.example` to `.env.local` (git-ign
 powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
 ```
 
-The script loads the keys from `.env.local` into this server process only and ignores global variables of the same name, so different projects can use different keys. It also installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a proxy on this machine (environment or Windows system proxy). Each turn still asks for cost approval.
+The script loads the keys from `.env.local` into this server process only; a key left empty there falls back to the global variable of the same name, so different projects can use different keys. It also installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a proxy on this machine (environment or Windows system proxy). Each turn still asks for cost approval.
 
 Optional startup flags (both off by default):
 
