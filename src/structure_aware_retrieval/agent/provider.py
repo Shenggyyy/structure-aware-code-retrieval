@@ -37,8 +37,9 @@ class AgentModel(OpenAIModel):
                     "strict": True,
                 }
             )
-        payload.update(tools=tools, parallel_tool_calls=False)
         data = json.loads(messages[-1]["content"])
+        if data.get("remaining_decisions") != 1:  # Last decision: structured answer only.
+            payload.update(tools=tools, parallel_tool_calls=False)
         observations = data.pop("observations")
         data["observations"] = [e for e in observations if not e.get("call_id")]
         payload["input"][-1]["content"] = encoded(data)
@@ -141,6 +142,13 @@ def _claude_compatible(node):
     return node
 
 
+def _last_decision(messages):
+    try:
+        return json.loads(messages[-1]["content"]).get("remaining_decisions") == 1
+    except (ValueError, TypeError, AttributeError, KeyError, IndexError):
+        return False
+
+
 def _strict(schema):
     schema = _claude_compatible(json.loads(encoded(schema)))
     schema["additionalProperties"] = False
@@ -176,6 +184,8 @@ class ClaudeAgentModel:
             }
             for name, contract in CONTRACTS.items()
         ]
+        if _last_decision(messages):
+            tools = []  # Last decision: only final_decision is offered.
         final = _claude_compatible(json.loads(encoded(SCHEMA_FINAL)))
         tools.append(
             {

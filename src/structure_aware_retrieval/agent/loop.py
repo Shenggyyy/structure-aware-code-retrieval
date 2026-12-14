@@ -22,6 +22,9 @@ clarify with a question, or insufficient_context when evidence is missing. Stati
 heuristics. Never assert runtime behavior was observed. Respond in the user's language.
 For greetings or questions about yourself rather than the code, use answered with a short
 message and no claims; never state facts about the repository without cited claims.
+remaining_decisions counts this decision. Do not reread a range you already have. When
+remaining_decisions is 1, no tools are offered: finish now, answering from the evidence
+already read with cited claims, or use insufficient_context.
 Use a native function call to request a tool. For a final response return the decision JSON
 with action, arguments_json ("{}"), message and claims. Use [] for unused claims and "" for
 unused message. Each claim contains text and citations. Tool argument schemas:
@@ -105,6 +108,7 @@ def investigate(
         if state["calls"] >= max_calls:
             return {"status": "step_limit"}
         data = context(state)
+        data["remaining_decisions"] = max_calls - state["calls"]
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": encoded(data)},

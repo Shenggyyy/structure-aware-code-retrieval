@@ -298,3 +298,23 @@ def test_claude_tool_schemas_have_no_unsupported_constraints():
     text = json.dumps(payload["tools"])
     for keyword in ("minimum", "maximum", "minLength", "maxLength", "pattern"):
         assert f'"{keyword}"' not in text
+
+
+def test_last_decision_offers_only_the_final_answer():
+    from structure_aware_retrieval.agent.provider import AgentModel
+
+    def messages(remaining):
+        data = {
+            "question": "q",
+            "history": [],
+            "observations": [],
+            "remaining_decisions": remaining,
+        }
+        return [{"role": "system", "content": "s"}, {"role": "user", "content": json.dumps(data)}]
+
+    claude = ClaudeAgentModel("claude-haiku-4-5", "k")
+    assert len(claude.request_payload(messages(2))["tools"]) == 4
+    assert [t["name"] for t in claude.request_payload(messages(1))["tools"]] == [FINAL_TOOL]
+    gpt = AgentModel(model="gpt-5.5", output_schema={"type": "object"}, schema_name="d")
+    assert gpt.request_payload(messages(2))["tools"]
+    assert "tools" not in gpt.request_payload(messages(1))
