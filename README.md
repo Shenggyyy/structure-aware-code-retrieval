@@ -35,15 +35,13 @@ uv run --locked sacr workbench serve --workspace artifacts/agent-replay/workspac
 
 ### 使用真实模型
 
-在启动服务前设置环境变量，即可在“决策模式”中选择对应模型（每轮仍需确认费用）：
+每个项目使用自己的 API key：把 `.env.example` 复制为 `.env.local`（已被 git 忽略，不会提交），填入本项目专用的 key，然后一键启动：
 
 ```powershell
-$env:OPENAI_API_KEY = "<你的 OpenAI key>"
-$env:ANTHROPIC_API_KEY = "<你的 Anthropic key>"
-uv run --locked sacr workbench serve
+powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
 ```
 
-Windows 上也可以一键启动：`powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1`。脚本会安装向量依赖、首次下载向量模型，并在检测到本机代理（环境变量或 Windows 系统代理）时自动加上 `--git-proxy`。
+脚本只把 `.env.local` 里的 key 加载到本次服务进程，并忽略系统里同名的全局环境变量，因此不同项目可以各用一组 key。它还会安装向量依赖、首次下载向量模型，并在检测到本机代理（环境变量或 Windows 系统代理）时自动加上 `--git-proxy`。选好模型后，每轮仍需确认费用。
 
 可选的启动开关（默认都关闭）：
 

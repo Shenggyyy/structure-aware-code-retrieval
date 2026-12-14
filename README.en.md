@@ -35,15 +35,13 @@ To analyze your own repository, click **＋ Import repository** and paste a publ
 
 ### Using real models
 
-Set keys in the environment before starting the server, then pick a model under **Decision mode** (each turn still asks for cost approval):
+Each project uses its own API keys: copy `.env.example` to `.env.local` (git-ignored, never committed), add this project's keys, then start:
 
 ```powershell
-$env:OPENAI_API_KEY = "<your OpenAI key>"
-$env:ANTHROPIC_API_KEY = "<your Anthropic key>"
-uv run --locked sacr workbench serve
+powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
 ```
 
-On Windows, `powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1` does it in one step: it installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a proxy on this machine (environment or Windows system proxy).
+The script loads the keys from `.env.local` into this server process only and ignores global variables of the same name, so different projects can use different keys. It also installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a proxy on this machine (environment or Windows system proxy). Each turn still asks for cost approval.
 
 Optional startup flags (both off by default):
 
