@@ -289,3 +289,12 @@ def test_openai_prices_cover_dated_snapshots_only_when_listed():
     assert catalog.openai_price("gpt-6.3-astra")["output_per_million"] == 40.00
     assert catalog.openai_price("gpt-5.5-2026-04-23")["input_per_million"] == 5.00
     assert catalog.openai_price("gpt-9-unknown") is None
+
+
+def test_claude_tool_schemas_have_no_unsupported_constraints():
+    payload = ClaudeAgentModel("claude-haiku-4-5", "k").request_payload(
+        [{"role": "user", "content": "{}"}]
+    )
+    text = json.dumps(payload["tools"])
+    for keyword in ("minimum", "maximum", "minLength", "maxLength", "pattern"):
+        assert f'"{keyword}"' not in text

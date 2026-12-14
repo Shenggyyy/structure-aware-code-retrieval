@@ -119,8 +119,30 @@ CLAUDE_INSTRUCTIONS = (
 )
 
 
+# Anthropic strict tool schemas reject numeric and string constraints. They are dropped from
+# what Claude sees only; every argument is still validated locally against the full contract.
+_UNSUPPORTED = {
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+    "minLength",
+    "maxLength",
+    "pattern",
+}
+
+
+def _claude_compatible(node):
+    if isinstance(node, dict):
+        return {k: _claude_compatible(v) for k, v in node.items() if k not in _UNSUPPORTED}
+    if isinstance(node, list):
+        return [_claude_compatible(v) for v in node]
+    return node
+
+
 def _strict(schema):
-    schema = json.loads(encoded(schema))
+    schema = _claude_compatible(json.loads(encoded(schema)))
     schema["additionalProperties"] = False
     schema["required"] = list(schema["properties"])
     for prop in schema["properties"].values():
@@ -154,7 +176,7 @@ class ClaudeAgentModel:
             }
             for name, contract in CONTRACTS.items()
         ]
-        final = json.loads(encoded(SCHEMA_FINAL))
+        final = _claude_compatible(json.loads(encoded(SCHEMA_FINAL)))
         tools.append(
             {
                 "name": FINAL_TOOL,
