@@ -3,36 +3,82 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Repository Agent · SACR</title><link rel="stylesheet" href="/app.css">
 <script defer src="/i18n.js"></script><script defer src="/agent.js"></script></head>
-<body>
-<aside class="sidebar">
-<a class="brand" href="/"><span class="brand-mark">S</span>SACR</a>
+<body class="chat-app">
+<aside class="chat-sidebar">
+<a class="brand" href="/agent"><span class="brand-mark" aria-hidden="true"></span>SACR</a>
+<button class="chat-new" type="button" id="new-chat"><span aria-hidden="true">＋</span><span data-i18n="agent.fresh"></span></button>
+<label class="chat-side-label" for="repo" data-i18n="agent.repository"></label>
+<div class="chat-repo-row"><select id="repo"></select>
+<button type="button" class="chat-text-button" id="rename-repo" data-i18n="agent.rename_repo"></button></div>
+<button type="button" class="chat-import-open" id="open-import"><span aria-hidden="true">＋</span><span data-i18n="agent.import_repo"></span></button>
+<div class="chat-side-row"><p class="chat-side-label" data-i18n="agent.history"></p>
+<button type="button" class="chat-text-button" id="new-folder" data-i18n="agent.new_folder_short"></button></div>
+<nav id="conversations" class="chat-list" data-i18n-aria-label="agent.history"></nav>
+<div class="chat-side-foot">
+<button type="button" class="chat-side-link chat-keys-open" id="open-keys" hidden><span data-i18n="agent.keys"></span></button>
 <div class="language-control"><label for="language-select" data-i18n="ui.language"></label>
 <select id="language-select"><option value="en">English</option><option value="zh-CN">简体中文</option></select></div>
-<nav><a class="nav-button active" href="/agent" aria-current="page" data-i18n="agent.open"></a>
-<a class="nav-button" href="/" data-i18n="agent.import"></a></nav>
+</div>
 </aside>
-<main><header class="page-header"><h1 data-i18n="agent.title"></h1></header>
+<main class="chat-main">
+<header class="chat-header"><div><h1 data-i18n="agent.title"></h1><p id="snapshot" class="chat-snapshot"></p></div></header>
 <p role="alert" id="notice" class="notice" hidden></p>
-<section class="panel"><h2 data-i18n="agent.choose"></h2>
-<label class="field-label" for="repo" data-i18n="ui.imported_repositories"></label><select id="repo"></select>
-<label class="field-label" for="sid" data-i18n="agent.session"></label><select id="sid"></select>
-<p class="field-help" id="snapshot"></p></section>
-<section class="panel"><form id="ask">
-<label class="field-label" for="question" data-i18n="agent.ask"></label>
-<textarea id="question" rows="3" maxlength="4000" required></textarea>
-<label class="field-label" for="mode" data-i18n="agent.mode"></label><select id="mode">
-<option value="offline_fixture" data-i18n="agent.offline"></option><option value="openai" data-i18n="agent.live"></option>
-</select>
-<div id="approval" hidden><p id="plan" class="field-help"></p>
+<section id="thread" class="chat-thread" aria-live="polite">
+<div id="welcome" class="chat-welcome">
+<div class="chat-welcome-mark" aria-hidden="true"></div>
+<h2 data-i18n="agent.welcome"></h2>
+<p data-i18n="agent.welcome_sub"></p>
+<div class="chat-suggestions">
+<button type="button" class="chat-suggestion" data-i18n="agent.suggest_1"></button>
+<button type="button" class="chat-suggestion" data-i18n="agent.suggest_2"></button>
+<button type="button" class="chat-suggestion" data-i18n="agent.suggest_3"></button>
+</div>
+<p id="empty" class="chat-empty" data-i18n="agent.empty" hidden></p>
+</div>
+<div id="messages"></div>
+</section>
+<form id="ask" class="chat-composer">
+<div id="approval" class="chat-approval" hidden><p id="plan"></p>
 <label><input type="checkbox" id="confirm"> <span data-i18n="agent.paid"></span></label></div>
-<button class="button primary" id="submit" disabled data-i18n="agent.submit"></button>
-<button class="button secondary" type="button" id="cancel" hidden data-i18n="agent.cancel"></button>
-</form></section>
-<section class="panel"><h2 data-i18n="agent.history"></h2><select id="turns" aria-label="Turn / 轮次"></select></section>
-<article id="result" hidden>
-<section class="panel"><h2 id="asked"></h2><p id="status" class="pill" aria-live="polite"></p>
-<div id="answer"></div></section>
-<section class="panel"><h2 data-i18n="agent.trace"></h2><div id="events"></div></section>
-<section class="panel"><h2 data-i18n="agent.usage"></h2><p id="usage"></p>
-<details><summary data-i18n="agent.record"></summary><pre id="requests"></pre></details></section>
-</article></main></body></html>
+<div class="chat-input">
+<textarea id="question" rows="1" maxlength="4000" required data-i18n-placeholder="agent.placeholder" data-i18n-aria-label="agent.ask"></textarea>
+<button class="chat-send" id="submit" disabled data-i18n-aria-label="agent.submit" data-i18n-title="agent.submit"><span aria-hidden="true">↑</span></button>
+<button class="chat-stop" type="button" id="cancel" hidden data-i18n-aria-label="agent.cancel" data-i18n-title="agent.cancel"><span aria-hidden="true">■</span></button>
+</div>
+<div class="chat-options"><label for="mode" data-i18n="agent.mode"></label><select id="mode"></select>
+<label for="effort" id="effort-label" data-i18n="agent.effort"></label><select id="effort"></select><span data-i18n="agent.enter_hint"></span></div>
+</form>
+</main>
+<dialog id="import" class="chat-dialog">
+<form method="dialog" class="chat-dialog-body" id="import-form">
+<h2 data-i18n="agent.import_repo"></h2>
+<p class="chat-dialog-note" data-i18n="agent.import_note"></p>
+<label for="import-source" data-i18n="agent.import_source"></label>
+<input id="import-source" type="text" autocomplete="off" spellcheck="false" maxlength="4096" placeholder="https://github.com/owner/repo.git">
+<details class="chat-import-more"><summary data-i18n="agent.import_ref"></summary>
+<input id="import-ref" type="text" autocomplete="off" spellcheck="false" maxlength="200" value="HEAD"></details>
+<p class="chat-key-status" id="import-status" aria-live="polite"></p>
+<p class="chat-key-error" id="import-error" hidden></p>
+<div class="chat-dialog-actions">
+<button type="button" id="start-import" class="button primary" data-i18n="agent.import_start"></button>
+<button value="close" class="button secondary" data-i18n="agent.close"></button>
+</div></form></dialog>
+<dialog id="keys" class="chat-dialog">
+<form method="dialog" class="chat-dialog-body" id="keys-form">
+<h2 data-i18n="agent.keys"></h2>
+<p class="chat-dialog-note" data-i18n="agent.keys_note"></p>
+<label for="key-openai">OpenAI</label>
+<div class="chat-key-row"><input id="key-openai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
+<button type="button" class="button secondary chat-key-clear" data-provider="openai" data-i18n="agent.key_clear"></button></div>
+<p class="chat-key-status" id="status-openai"></p>
+<label for="key-anthropic">Anthropic</label>
+<div class="chat-key-row"><input id="key-anthropic" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+<button type="button" class="button secondary chat-key-clear" data-provider="anthropic" data-i18n="agent.key_clear"></button></div>
+<p class="chat-key-status" id="status-anthropic"></p>
+<p class="chat-key-error" id="keys-error" hidden></p>
+<div class="chat-dialog-actions">
+<button type="button" id="refresh-models" class="button secondary" data-i18n="agent.refresh_models"></button>
+<button type="button" id="save-keys" class="button primary" data-i18n="agent.key_save"></button>
+<button value="close" class="button secondary" data-i18n="agent.close"></button>
+</div></form></dialog>
+</body></html>

@@ -1,8 +1,8 @@
 """Turn archives and at-most-once dispatch under the workbench's exclusive workspace lock."""
 
 import json
-import os
 import re
+import shutil
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
@@ -10,6 +10,7 @@ from pathlib import Path
 from threading import Thread
 from uuid import uuid4
 
+from structure_aware_retrieval.agent import catalog
 from structure_aware_retrieval.agent.demo import DemoModel
 from structure_aware_retrieval.agent.loop import (
     MAX_CALLS,
@@ -18,7 +19,7 @@ from structure_aware_retrieval.agent.loop import (
     VERSION,
     investigate,
 )
-from structure_aware_retrieval.agent.provider import AgentModel
+from structure_aware_retrieval.agent.provider import AgentModel, ClaudeAgentModel
 from structure_aware_retrieval.agent.tools import SnapshotTools, encoded
 from structure_aware_retrieval.models import stable_id
 from structure_aware_retrieval.qa.assessment_plan import estimate_input_tokens
@@ -39,22 +40,32 @@ ROOT = "agent-v1"
 INPUT_LIMIT = 26000
 
 
-def plan(limit=MAX_CALLS):
+CLAUDE_OUTPUT_LIMIT = 8000
+LIVE_MODES = {"live", "openai"}
+
+
+def plan(limit=MAX_CALLS, model=GENERATION_MODEL):
     if type(limit) is not int or not 1 <= limit <= MAX_CALLS:
         raise ValueError("Invalid request limit")
-    reserve = (
-        INPUT_LIMIT * PRICING["input_per_million"]
-        + SETTINGS["max_output_tokens"] * PRICING["output_per_million"]
-    ) / 1e6
+    entry = catalog.find(model or GENERATION_MODEL)
+    output = SETTINGS["max_output_tokens"] if entry["provider"] == "openai" else CLAUDE_OUTPUT_LIMIT
+    pricing = entry["pricing"]
+    estimate = None
+    if pricing:
+        reserve = (
+            INPUT_LIMIT * pricing["input_per_million"] + output * pricing["output_per_million"]
+        ) / 1e6
+        estimate = round(reserve * limit, 8)
     return {
         "version": VERSION,
-        "model": GENERATION_MODEL,
+        "model": entry["id"],
+        "provider": entry["provider"],
         "max_calls": limit,
         "retries": 0,
         "input_limit": INPUT_LIMIT,
-        "output_limit": SETTINGS["max_output_tokens"],
-        "pricing": PRICING,
-        "estimated_usd": round(reserve * limit, 8),
+        "output_limit": output,
+        "pricing": pricing,
+        "estimated_usd": estimate,
     }
 
 
@@ -105,6 +116,85 @@ def list_sessions(workspace):
     return sorted(rows, key=lambda s: s.get("created_at", ""), reverse=True)
 
 
+ZERO = {"input_per_million": 0, "output_per_million": 0}
+FOLDERS = f"{ROOT}/folders.json"
+
+
+def delete_session(workspace, sid, active=None):
+    identifier(sid)
+    if active and active[0] == sid:
+        raise FileExistsError("Stop the running turn before deleting this conversation")
+    directory = safe_path(workspace, session_path(sid))
+    if not directory.exists():
+        raise FileNotFoundError("Conversation not found")
+    shutil.rmtree(directory)
+    data = read_folders(workspace)
+    data["assignments"].pop(sid, None)
+    write_json(workspace, FOLDERS, data)
+    return {"deleted": sid}
+
+
+def read_folders(workspace):
+    if not safe_path(workspace, FOLDERS).exists():
+        return {"folders": [], "assignments": {}}
+    data = read_json(workspace, FOLDERS)
+    folders = [
+        f
+        for f in data.get("folders", [])
+        if isinstance(f, dict)
+        and re.fullmatch("[0-9a-f]{32}", str(f.get("id")))
+        and isinstance(f.get("name"), str)
+    ]
+    ids = {f["id"] for f in folders}
+    assignments = {
+        k: v
+        for k, v in (data.get("assignments") or {}).items()
+        if re.fullmatch("[0-9a-f]{32}", k) and v in ids
+    }
+    return {"folders": folders, "assignments": assignments}
+
+
+def _folder_name(name):
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 60:
+        raise ValueError("Folder names must contain 1 to 60 characters")
+    return name.strip()
+
+
+def update_folders(workspace, payload):
+    """Apply one folder operation: create, rename, delete, or assign a conversation."""
+    data = read_folders(workspace)
+    op = payload.get("op")
+    if op == "create":
+        if len(data["folders"]) >= 50:
+            raise ValueError("Too many folders")
+        data["folders"].append({"id": uuid4().hex, "name": _folder_name(payload.get("name"))})
+    elif op in {"rename", "delete"}:
+        fid = identifier(payload.get("folder_id"))
+        folder = next((f for f in data["folders"] if f["id"] == fid), None)
+        if folder is None:
+            raise FileNotFoundError("Folder not found")
+        if op == "rename":
+            folder["name"] = _folder_name(payload.get("name"))
+        else:
+            # Conversations in a deleted folder move back to the unfiled list.
+            data["folders"].remove(folder)
+            data["assignments"] = {k: v for k, v in data["assignments"].items() if v != fid}
+    elif op == "assign":
+        sid = identifier(payload.get("session_id"))
+        read_session(workspace, sid)
+        fid = payload.get("folder_id")
+        if fid is None:
+            data["assignments"].pop(sid, None)
+        else:
+            if identifier(fid) not in {f["id"] for f in data["folders"]}:
+                raise FileNotFoundError("Folder not found")
+            data["assignments"][sid] = fid
+    else:
+        raise ValueError("Unknown folder operation")
+    write_json(workspace, FOLDERS, data)
+    return data
+
+
 def turn_path(sid, tid):
     return f"{session_path(sid)}/turns/{identifier(tid)}.json"
 
@@ -138,16 +228,34 @@ def session_detail(workspace, sid):
     }
 
 
+def reasoning_effort(model):
+    """The cheapest reasoning setting each OpenAI family accepts.
+
+    The pinned model keeps its frozen "none". Newer models (e.g. gpt-6.x) reject "none"
+    and accept "low" upward; GPT-4o and GPT-4.1 take no reasoning parameter at all.
+    """
+    if model == GENERATION_MODEL:
+        return SETTINGS["reasoning_effort"]
+    if re.match(r"gpt-4(o|\.1)(-|$)", model):
+        return None
+    return "low"
+
+
 def save(workspace, turn):
-    paid = turn["mode"] == "openai"
+    paid = turn["mode"] != "offline_fixture"
     rows = [
         {"result": {"model_called": True, "provider": {"usage": r.get("usage")}}}
         for r in turn["requests"]
         if paid and r["state"] == "returned"
     ]
     unknown = sum(paid and r["state"] in {"started", "outcome_unknown"} for r in turn["requests"])
-    turn["usage"] = _usage(rows, unknown, PRICING)
-    turn["api_calls"] = len(rows) + unknown
+    pricing = turn["plan"].get("pricing", PRICING)
+    turn["usage"] = _usage(rows, unknown, pricing) if pricing else _usage(rows, unknown, ZERO)
+    if not pricing:
+        turn["usage"]["cost_usd_at_frozen_uncached_rates"] = None
+        turn["usage"]["cost_note"] = "No list price is recorded for this model."
+    rejected = sum(paid and r["state"] == "rejected" for r in turn["requests"])
+    turn["api_calls"] = len(rows) + unknown + rejected
     write_json(workspace, turn_path(turn["session_id"], turn["turn_id"]), turn)
 
 
@@ -161,19 +269,27 @@ def claim(workspace, payload):
     question = payload.get("question")
     if not isinstance(question, str) or not question.strip() or len(question.encode()) > 4000:
         raise ValueError("Question must contain 1 to 4000 UTF-8 bytes")
-    settings = plan(payload.get("max_calls", MAX_CALLS))
     mode = payload.get("mode", "offline_fixture")
-    if mode == "openai":
+    model = payload.get("model") or GENERATION_MODEL
+    settings = plan(payload.get("max_calls", MAX_CALLS), model)
+    effort = payload.get("effort") or None
+    if effort is not None:
+        provider = settings.get("provider") or "openai"
+        if effort not in catalog.effort_options(provider, model):
+            raise ValueError("This model does not accept that reasoning effort")
+    settings["effort"] = effort
+    if mode in LIVE_MODES:
+        mode = "live"
         if payload.get("confirm") is not True:
             raise ValueError("Confirm this paid turn explicitly")
         check_model_budget(
             payload.get("confirmed_model"),
             settings["model"],
             payload.get("budget_usd"),
-            settings["estimated_usd"],
+            settings["estimated_usd"] if settings["estimated_usd"] is not None else 0,
         )
-        if not re.fullmatch(r"[!-~]+", os.environ.get("OPENAI_API_KEY", "")):
-            raise ValueError("Set a valid OPENAI_API_KEY before starting a paid turn")
+        if not catalog.api_key(settings["provider"]):
+            raise ValueError(f"Add a {settings['provider']} API key before starting a paid turn")
     elif mode != "offline_fixture":
         raise ValueError("Invalid decision mode")
     turn = session | {
@@ -181,7 +297,7 @@ def claim(workspace, payload):
         "question": question,
         "mode": mode,
         "plan": settings,
-        "budget_usd": payload.get("budget_usd") if mode == "openai" else 0,
+        "budget_usd": payload.get("budget_usd") if mode == "live" else 0,
         "created_at": _now(),
         "status": "queued",
         "events": [],
@@ -288,24 +404,47 @@ def execute(workspace, sid, tid, stopped: Callable, *, model=None):
         remaining = deadline - time.monotonic()
         if remaining <= 0 or stopped():
             raise TurnStopped("timed_out" if remaining <= 0 else "cancelled")
-        adapter = AgentModel(
-            **(SETTINGS | {"timeout_seconds": min(20, remaining)}),
-            output_schema=SCHEMA,
-            schema_name="repository_agent_decision",
-        )
+        provider = turn["plan"].get("provider", "openai")
+        if provider == "anthropic":
+            adapter = ClaudeAgentModel(
+                turn["plan"]["model"],
+                catalog.api_key("anthropic") if turn["mode"] != "offline_fixture" else None,
+                max_tokens=turn["plan"]["output_limit"],
+                effort=turn["plan"].get("effort"),
+                timeout_seconds=min(60, remaining),
+            )
+        else:
+            adapter = AgentModel(
+                **(
+                    SETTINGS
+                    | {
+                        "model": turn["plan"]["model"],
+                        "timeout_seconds": min(20, remaining),
+                        "reasoning_effort": turn["plan"].get("effort")
+                        or reasoning_effort(turn["plan"]["model"]),
+                    }
+                ),
+                output_schema=SCHEMA,
+                schema_name="repository_agent_decision",
+                api_key=catalog.api_key("openai") if turn["mode"] != "offline_fixture" else None,
+            )
         payload = adapter.request_payload(messages)
+        items = payload["input"] if "input" in payload else payload["messages"]
         estimate = estimate_input_tokens(
-            payload | {"input": [{"content": encoded(item)} for item in payload["input"]]}
+            {k: v for k, v in payload.items() if k not in {"input", "messages"}}
+            | {"input": [{"content": encoded(item)} for item in items]}
         )
         if estimate > INPUT_LIMIT or len(turn["requests"]) >= turn["plan"]["max_calls"]:
             raise TurnStopped("budget_exhausted")
         request = {
             "id": stable_id(VERSION, sid, tid, len(turn["requests"]), payload),
             "estimated_input_tokens": estimate,
-            "model": turn["plan"]["model"] if turn["mode"] == "openai" else "offline_fixture",
+            "model": "offline_fixture"
+            if turn["mode"] == "offline_fixture"
+            else turn["plan"]["model"],
         }
         turn["requests"].append(request)
-        active = model or (adapter if turn["mode"] == "openai" else DemoModel())
+        active = model or (adapter if turn["mode"] != "offline_fixture" else DemoModel())
         mark_request_started(request, lambda: save(workspace, turn))
         begin = time.monotonic()
         try:
@@ -315,13 +454,18 @@ def execute(workspace, sid, tid, stopped: Callable, *, model=None):
             raise
         except Exception as exc:
             meta = exc.response_metadata if isinstance(exc, ModelProviderError) else None
+            status_code = (meta or {}).get("http_status")
+            # 4xx: rejected before generation, so nothing was produced or billed.
+            rejected = isinstance(status_code, int) and 400 <= status_code < 500
             known = bool(meta and meta.get("raw_response") is not None)
             request.update(
-                state="returned" if known else "outcome_unknown",
+                state="rejected" if rejected else "returned" if known else "outcome_unknown",
                 usage=(meta or {}).get("usage"),
                 provider_id=(meta or {}).get("request_id"),
             )
-            raise TurnStopped("provider_error" if known else "outcome_unknown") from exc
+            if isinstance(exc, ModelProviderError):
+                turn["error"] = str(exc)[:600]
+            raise TurnStopped("provider_error" if known or rejected else "outcome_unknown") from exc
         finally:
             request["elapsed_ms"] = round((time.monotonic() - begin) * 1000, 3)
         request.update(

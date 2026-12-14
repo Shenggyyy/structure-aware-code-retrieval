@@ -130,6 +130,7 @@ function renderRepository() {
     return;
   }
   const source = repository.source || {};
+  if (repository.display_name) box.append(node("p", "", repository.display_name));
   box.append(node("p", "mono", source.location || repository.repository_id));
   const version = node("div", "repo-version");
   version.append(node("span", "mono", `commit ${text(source.commit)}`));
@@ -161,7 +162,7 @@ function renderRepositoryOptions(selected = $("repository-select").value, autoSe
   select.firstChild.value = "";
   for (const repository of state.repositories) {
     const source = repository.source || {};
-    const label = `${source.location || short(repository.repository_id)} · ${short(source.commit)} · ${statusText(repository.status)}`;
+    const label = `${repository.display_name || source.location || short(repository.repository_id)} · ${short(source.commit)} · ${statusText(repository.status)}`;
     const option = node("option", "", label);
     option.value = repository.repository_id;
     option.disabled = repository.status === "unreadable";
@@ -195,6 +196,17 @@ function renderJob(job) {
   } else if (["preview", "generation"].includes(progress.phase)) {
     for (const row of detail.results || []) box.append(stage(strategies.find(([key]) => key === row.strategy)?.[1] || row.strategy, row.status));
   }
+  // Elapsed time is exact; a remaining-time estimate is shown only as an honest range hint,
+  // because clone and download speed depend on repository size and network.
+  const started = Date.parse(job.created_at);
+  const ended = job.finished_at ? Date.parse(job.finished_at) : Date.now();
+  const seconds = Number.isFinite(started) ? Math.max(0, Math.round((ended - started) / 1000)) : null;
+  const clock = seconds == null ? "" : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const hintKey = finished(job.status) ? null
+    : progress.phase === "import" && detail.status === "downloading" ? "app.etaDownload"
+    : progress.phase === "prepare" ? "app.etaPrepare" : null;
+  $("job-time").textContent = [clock && t(finished(job.status) ? "app.jobTook" : "app.jobElapsed", { time: clock }),
+    hintKey && t(hintKey)].filter(Boolean).join(" · ");
   if (!box.childElementCount) box.append(stage(["import", "prepare", "preview", "generation"].includes(job.kind) ? t("app.job_" + job.kind) : job.kind || t("app.task"), job.status));
   const errors = [];
   if (job.error) errors.push(errorText(job.error));
@@ -593,6 +605,7 @@ async function start() {
     const session = await api("/api/session");
     state.token = session.csrf_token;
     state.generation = session.generation || null;
+    $("git-proxy-note").hidden = !session.git_proxy;
     await Promise.all([refreshRepositories(), refreshHistory()]);
     const jobs = await api("/api/jobs");
     const active = jobs.find((job) => !finished(job.status));

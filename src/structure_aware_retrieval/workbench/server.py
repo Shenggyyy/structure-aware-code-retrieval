@@ -19,14 +19,20 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
-from structure_aware_retrieval.agent import sessions
+from structure_aware_retrieval.agent import catalog, sessions
 from structure_aware_retrieval.workbench.comparison import list_comparisons, load_comparison
 from structure_aware_retrieval.workbench.generation import (
     GENERATION_MODEL,
     create_generation_plan,
     load_generation_plan,
 )
-from structure_aware_retrieval.workbench.jobs import Jobs, read_job, repositories
+from structure_aware_retrieval.workbench.importing import configure_git_proxy, git_proxy
+from structure_aware_retrieval.workbench.jobs import (
+    Jobs,
+    read_job,
+    rename_repository,
+    repositories,
+)
 from structure_aware_retrieval.workbench.security import (
     RequestError,
     WorkbenchBoundary,
@@ -80,6 +86,11 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
 
     @app.get("/")
     def index():
+        # The chat is the product; the retrieval evaluation lab stays at /lab.
+        return _asset("agent.html", "text/html; charset=utf-8")
+
+    @app.get("/lab")
+    def lab():
         return _asset("index.html", "text/html; charset=utf-8")
 
     @app.get("/app.js")
@@ -93,6 +104,10 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
     @app.get("/agent.js")
     def agent_script():
         return _asset("agent.js", "text/javascript; charset=utf-8")
+
+    @app.get("/logo.svg")
+    def logo():
+        return _asset("logo.svg", "image/svg+xml")
 
     @app.get("/i18n.js")
     def translations():
@@ -108,6 +123,7 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
             "csrf_token": service.csrf_token,
             "mode": "context_preview",
             "api_calls": 0,
+            "git_proxy": git_proxy() is not None,
             "generation": {
                 "model": GENERATION_MODEL,
                 "key_ready": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
@@ -202,9 +218,93 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
             raise RequestError(400, "A numeric generation budget is required")
         return await run_in_threadpool(service.jobs.submit, "generation", payload)
 
+    @app.post("/api/repositories/name")
+    async def name_repository(request: Request):
+        payload = await read_payload(request, {"repository_id", "name"})
+        try:
+            return await run_in_threadpool(
+                rename_repository,
+                service.workspace,
+                payload.get("repository_id"),
+                payload.get("name"),
+            )
+        except FileNotFoundError as error:
+            raise RequestError(404, str(error)) from None
+
     @app.get("/api/agent/plan")
     def agent_plan():
         return sessions.plan()
+
+    @app.post("/api/agent/plan")
+    async def agent_model_plan(request: Request):
+        payload = await read_payload(request, {"model", "max_calls"})
+        return sessions.plan(payload.get("max_calls", sessions.MAX_CALLS), payload.get("model"))
+
+    @app.get("/api/agent/models")
+    def agent_models():
+        errors = catalog.refresh_once()
+        return {
+            "models": catalog.models(),
+            "keys": catalog.key_status(),
+            "errors": errors,
+            "browser_keys": catalog.browser_keys_enabled,
+        }
+
+    @app.post("/api/agent/models/refresh")
+    async def refresh_agent_models(request: Request):
+        await read_payload(request, set())
+        return await run_in_threadpool(catalog.refresh)
+
+    @app.post("/api/agent/keys")
+    async def set_agent_key(request: Request):
+        # The key stays in this process's memory; the response carries only a masked hint.
+        payload = await read_payload(request, {"provider", "api_key"})
+        try:
+            catalog.set_key(payload.get("provider"), payload.get("api_key"))
+        except PermissionError as error:
+            raise RequestError(403, str(error)) from None
+        except ValueError as error:
+            raise RequestError(400, str(error)) from None
+        return await run_in_threadpool(catalog.refresh)
+
+    @app.get("/api/agent/folders")
+    def agent_folders():
+        return sessions.read_folders(service.workspace)
+
+    @app.post("/api/agent/folders")
+    async def edit_agent_folders(request: Request):
+        payload = await read_payload(request, {"op", "name", "folder_id", "session_id"})
+        try:
+            return await run_in_threadpool(sessions.update_folders, service.workspace, payload)
+        except FileNotFoundError as error:
+            raise RequestError(404, str(error)) from None
+
+    @app.post("/api/repositories/delete")
+    async def delete_repository(request: Request):
+        payload = await read_payload(request, {"repository_id"})
+        try:
+            return await run_in_threadpool(
+                service.jobs.delete_repository, payload.get("repository_id")
+            )
+        except FileExistsError as error:
+            raise RequestError(409, str(error)) from None
+        except FileNotFoundError as error:
+            raise RequestError(404, str(error)) from None
+
+    @app.post("/api/agent/session/delete")
+    async def delete_agent_session(request: Request):
+        payload = await read_payload(request, {"session_id"})
+        try:
+            return await run_in_threadpool(
+                sessions.delete_session,
+                service.workspace,
+                payload.get("session_id"),
+                service.jobs.agent_turn,
+            )
+        except FileExistsError as error:
+            raise RequestError(409, str(error)) from None
+        except FileNotFoundError as error:
+            raise RequestError(404, str(error)) from None
 
     @app.get("/api/agent/sessions")
     def agent_sessions():
@@ -238,6 +338,8 @@ def create_app(service: "WorkbenchServer") -> FastAPI:
                 "confirm",
                 "confirmed_model",
                 "budget_usd",
+                "model",
+                "effort",
             },
         )
         return await run_in_threadpool(service.jobs.submit, "agent", payload)
@@ -394,10 +496,14 @@ def create_server(
     *,
     model_cache: Path = Path("artifacts/models"),
     port: int = 0,
+    allow_browser_keys: bool = False,
+    git_proxy: str | None = None,
 ) -> WorkbenchServer:
     """Create a server for local use; tests may request an OS-assigned port."""
     if type(port) is not int or not 0 <= port <= 65535:
         raise ValueError("Port must be an integer from 0 to 65535")
+    configure_git_proxy(git_proxy)
+    catalog.allow_browser_keys(allow_browser_keys)
     return WorkbenchServer(workspace, Path(model_cache), port)
 
 
@@ -406,10 +512,22 @@ def serve(
     *,
     model_cache: Path = Path("artifacts/models"),
     port: int = 8765,
+    allow_browser_keys: bool = False,
+    git_proxy: str | None = None,
 ) -> None:
     """Serve the local workbench without opening a browser or calling a model."""
-    with create_server(workspace, model_cache=model_cache, port=port) as server:
+    with create_server(
+        workspace,
+        model_cache=model_cache,
+        port=port,
+        allow_browser_keys=allow_browser_keys,
+        git_proxy=git_proxy,
+    ) as server:
         print(f"Workbench: {server.origin}/", flush=True)
+        if git_proxy:
+            print(f"Public Git imports use the local proxy {git_proxy}.", flush=True)
+        if allow_browser_keys:
+            print("API keys may be entered in the agent page (kept in memory only).", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

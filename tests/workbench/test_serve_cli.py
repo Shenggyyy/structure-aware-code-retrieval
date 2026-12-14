@@ -22,7 +22,8 @@ SERVE = "structure_aware_retrieval.workbench.server.serve"
 def test_serve_forwards_local_defaults(monkeypatch):
     calls = []
 
-    def serve(workspace, *, model_cache, port):
+    def serve(workspace, *, model_cache, port, allow_browser_keys, git_proxy):
+        assert allow_browser_keys is False and git_proxy is None
         calls.append((workspace, model_cache, port))
 
     monkeypatch.setattr(SERVE, serve)
@@ -34,7 +35,8 @@ def test_serve_forwards_local_defaults(monkeypatch):
 def test_serve_forwards_explicit_paths_and_port(monkeypatch, tmp_path):
     calls = []
 
-    def serve(workspace, *, model_cache, port):
+    def serve(workspace, *, model_cache, port, allow_browser_keys, git_proxy):
+        assert allow_browser_keys is False and git_proxy is None
         calls.append((workspace, model_cache, port))
 
     monkeypatch.setattr(SERVE, serve)

@@ -5,6 +5,7 @@ single daemon worker and durable checkpoints; closing never resumes paid work.
 """
 
 import re
+import shutil
 import threading
 from copy import deepcopy
 from datetime import UTC, datetime
@@ -185,6 +186,31 @@ class Jobs:
 
     def _save(self, record: dict) -> None:
         write_json(self.workspace, f"web-jobs/{record['job_id']}.json", record)
+
+    def delete_repository(self, repository_id) -> dict:
+        """Remove a repository snapshot, its prepared resources and its conversations."""
+        if not isinstance(repository_id, str) or not _REPOSITORY_ID.fullmatch(repository_id):
+            raise ValueError("Invalid repository identifier")
+        with self.lock:
+            if self.active is not None or self.agent_turn is not None:
+                raise FileExistsError("Wait for the running task to finish before deleting")
+            snapshot = safe_path(self.workspace, f"repositories/{repository_id}")
+            if not snapshot.exists():
+                raise FileNotFoundError("Repository not found")
+            removed = []
+            for row in sessions.list_sessions(self.workspace):
+                if row.get("repository_id") == repository_id:
+                    sessions.delete_session(self.workspace, row["session_id"])
+                    removed.append(row["session_id"])
+            # Prepared resources first: a half-deleted repository must never look ready.
+            resources = safe_path(self.workspace, f"resources/{repository_id}")
+            if resources.exists():
+                shutil.rmtree(resources)
+            shutil.rmtree(snapshot)
+            names = repository_names(self.workspace)
+            if names.pop(repository_id, None) is not None:
+                write_json(self.workspace, NAMES, names)
+            return {"deleted": repository_id, "conversations": len(removed)}
 
     def list(self) -> list[dict]:
         directory = safe_path(self.workspace, "web-jobs")
@@ -376,8 +402,43 @@ class Jobs:
                 on_stopped()
 
 
+NAMES = "repository-names.json"
+
+
+def repository_names(workspace: Path) -> dict:
+    """Display names chosen in the browser; IDs, snapshots and sessions never change."""
+    if not safe_path(workspace, NAMES).exists():
+        return {}
+    data = read_json(workspace, NAMES)
+    return {
+        k: v
+        for k, v in data.items()
+        if _REPOSITORY_ID.fullmatch(k) and isinstance(v, str) and 0 < len(v) <= 60
+    }
+
+
+def rename_repository(workspace: Path, repository_id: str, name) -> dict:
+    if not isinstance(repository_id, str) or not _REPOSITORY_ID.fullmatch(repository_id):
+        raise ValueError("Invalid repository identifier")
+    if not safe_path(workspace, f"repositories/{repository_id}").exists():
+        raise FileNotFoundError("Repository not found")
+    if not isinstance(name, str) or len(name.strip()) > 60:
+        raise ValueError("Repository names must contain at most 60 characters")
+    names = repository_names(workspace)
+    if name.strip():
+        names[repository_id] = name.strip()
+    else:
+        names.pop(repository_id, None)  # An empty name restores the default label.
+    write_json(workspace, NAMES, names)
+    return {"repository_id": repository_id, "display_name": names.get(repository_id)}
+
+
 def repositories(workspace: Path) -> list[dict]:
     rows = []
+    try:
+        names = repository_names(workspace)
+    except (OSError, ValueError):
+        names = {}
     directory = safe_path(workspace, "repositories")
     if not directory.exists():
         return rows
@@ -388,6 +449,7 @@ def repositories(workspace: Path) -> list[dict]:
             repository = load_repository(workspace, path.name)
             row = {
                 "repository_id": path.name,
+                "display_name": names.get(path.name),
                 "source": repository["source"],
                 "created_at": repository["created_at"],
                 "file_count": len(repository["files"]),

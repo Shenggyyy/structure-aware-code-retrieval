@@ -7,6 +7,7 @@ import math
 import os
 import re
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from http.client import HTTPException
 from typing import Protocol
 from urllib.error import HTTPError, URLError
@@ -101,6 +102,8 @@ class OpenAIModel:
     output_schema: dict | None = None
     schema_name: str = "repository_answer"
     reasoning_effort: str | None = None
+    # A key supplied at runtime (never serialized, compared or shown); else the environment.
+    api_key: str | None = dataclass_field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if not _identifier(self.model):
@@ -128,6 +131,7 @@ class OpenAIModel:
             "medium",
             "high",
             "xhigh",
+            "max",
         ):
             raise ModelProviderError("Unsupported reasoning_effort setting.")
         if self.output_schema is not None:
@@ -164,7 +168,7 @@ class OpenAIModel:
     def complete(self, messages: list[dict[str, str]]) -> ModelResponse:
         """Call the Responses API once; validate its envelope, not answer semantics."""
         payload = self.request_payload(messages)
-        key = os.environ.get(self.api_key_env)
+        key = self.api_key or os.environ.get(self.api_key_env)
         if not key:
             raise ModelProviderError(
                 f"Set {self.api_key_env} in your environment before generating an answer."
@@ -192,10 +196,15 @@ class OpenAIModel:
         except HTTPError as error:
             code = error.code
             request_id = error.headers.get("x-request-id") if error.headers else None
+            detail = _error_detail(error)
             error.close()
-            raise ModelProviderError(
-                _http_error_message(code), response_metadata=_response_metadata(None, request_id)
-            ) from None
+            metadata = _response_metadata(None, request_id)
+            # A 4xx answer means OpenAI rejected the request before generation.
+            metadata["http_status"] = code
+            message = _http_error_message(code)
+            if detail:
+                message += f" Provider message: {detail}"
+            raise ModelProviderError(message, response_metadata=metadata) from None
         except (URLError, OSError, HTTPException):
             raise ModelProviderError(
                 "OpenAI request failed or timed out; check connectivity. No retry was made. "
@@ -266,6 +275,18 @@ def _validate_messages(messages: object) -> None:
             or not message["content"].strip()
         ):
             raise ModelProviderError("Each message must have a supported role and nonempty text.")
+
+
+def _error_detail(error: HTTPError) -> str:
+    """The provider's own short explanation, e.g. an unsupported parameter; bounded and flat."""
+    try:
+        body = json.loads(error.read(20_000))
+        text = body["error"]["message"]
+    except Exception:
+        return ""
+    if not isinstance(text, str):
+        return ""
+    return " ".join(text.split())[:300]
 
 
 def _http_error_message(code: int) -> str:

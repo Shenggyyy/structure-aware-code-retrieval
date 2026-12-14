@@ -575,3 +575,25 @@ def test_cleanup_rejects_links_without_removing_other_source(tmp_path: Path, mon
     with pytest.raises(ValueError, match="link or junction"):
         importing._remove_staging(workspace, staging)
     assert suspicious.exists()
+
+
+def test_git_proxy_is_off_by_default_and_local_only():
+    from structure_aware_retrieval.workbench import importing
+
+    assert importing.git_proxy() is None
+    try:
+        for bad in (
+            "http://10.0.0.5:8080",
+            "http://127.0.0.1",
+            "http://user:pw@127.0.0.1:1080",
+            "ftp://127.0.0.1:21",
+        ):
+            with pytest.raises(ValueError, match="local address"):
+                importing.configure_git_proxy(bad)
+        assert importing.configure_git_proxy("socks5h://127.0.0.1:10808/") == (
+            "socks5h://127.0.0.1:10808"
+        )
+        assert importing.git_proxy() == "socks5h://127.0.0.1:10808"
+    finally:
+        importing.configure_git_proxy(None)
+    assert importing.git_proxy() is None

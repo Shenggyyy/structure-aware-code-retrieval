@@ -186,7 +186,11 @@ The browser shows imported source/commit state, common query settings, five stra
 columns, saved source lines, scores and structure provenance. It labels context
 previews, current generation and reopened saved results separately. Empty or failed
 rows retain their actual states, and unavailable generation time, provider tokens
-and costs remain unknown. No API key enters the browser or HTTP interface.
+and costs remain unknown. The comparison page never accepts an API key. The agent chat
+page (`/agent`) reads keys from environment variables by default. Only when the server
+is started with `--allow-browser-keys` may it receive one OpenAI or Anthropic key per
+provider through its CSRF-protected local POST route; the server keeps it only in process memory, never
+writes it to disk, returns it, logs it or archives it, and forgets it on shutdown.
 
 One page and one application flow serve English and Simplified Chinese. The
 packaged `i18n.js` catalog centralizes interface messages; a visible language

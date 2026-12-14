@@ -495,9 +495,11 @@ def test_restart_preserves_corrupt_linked_archive_and_reports_warning(tmp_path):
     ("path", "content_type"),
     [
         ("/", "text/html"),
+        ("/lab", "text/html"),
         ("/app.js", "text/javascript"),
         ("/i18n.js", "text/javascript"),
         ("/app.css", "text/css"),
+        ("/logo.svg", "image/svg+xml"),
     ],
 )
 def test_only_packaged_browser_assets_are_served(tmp_path, path, content_type):

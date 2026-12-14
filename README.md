@@ -1,6 +1,97 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-# Structure-Aware Code Retrieval and Evaluation for Repository-Level LLM Applications
+<div align="center">
+
+# SACR · Chat with your code repository
+
+**An AI code assistant for Python repositories. It searches, reads source and follows call relationships on its own, and cites the exact lines behind every answer.**
+
+![Chat demo](docs/assets/agent-demo.gif)
+
+</div>
+
+## ✨ Highlights
+
+- **Chat like ChatGPT**: pick a repository and ask; follow-up questions keep context. Conversations are saved and can be filed into folders or deleted, and repositories can be renamed.
+- **GPT or Claude**: switch the deciding model between OpenAI GPT and Anthropic Claude (Opus, Sonnet, Haiku and more); with a key configured, refresh to list the models that key can use.
+- **Visible investigation**: every agent step (searches, which file and lines it read, which related symbols it checked) appears live and can be expanded.
+- **Grounded answers**: each claim carries citation markers that open the exact source. Citations may only refer to code the agent actually read in this turn, and the system validates them.
+- **Structure-aware**: AST-based call, import, containment and test relations let the agent follow call chains across files.
+- **Safe and bounded**: repository code is read, never executed; the model addresses code by symbol IDs, never file paths; at most 6 steps and 90 seconds per turn, with per-turn cost approval for paid calls. API keys come only from environment variables by default, and imports connect directly to a validated public IP; relaxing either needs an explicit startup flag.
+- **Backed by experiments**: five retrieval strategies were compared under frozen settings on 8 repositories and 170 questions (see below).
+
+## 🚀 Try it in one minute (no API key)
+
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. These commands load a saved real conversation without calling any paid model:
+
+```powershell
+uv sync --locked --dev
+uv run --locked python scripts/agent_demo.py --replay --output artifacts/agent-replay
+uv run --locked sacr workbench serve --workspace artifacts/agent-replay/workspace
+```
+
+Open <http://127.0.0.1:8765/> and pick the saved real conversation.
+To analyze your own repository, click **＋ Import repository** and paste a public GitHub URL or a local directory; once it is ready, pick a model and ask. The five-strategy evaluation page remains at `/lab`.
+
+### Using real models
+
+Set keys in the environment before starting the server, then pick a model under **Decision mode** (each turn still asks for cost approval):
+
+```powershell
+$env:OPENAI_API_KEY = "<your OpenAI key>"
+$env:ANTHROPIC_API_KEY = "<your Anthropic key>"
+uv run --locked sacr workbench serve
+```
+
+On Windows, `powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1` does it in one step: it installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a proxy on this machine (environment or Windows system proxy).
+
+Optional startup flags (both off by default):
+
+| Flag | Effect |
+| --- | --- |
+| `--allow-browser-keys` | Lets the chat page's **API keys** dialog accept keys, kept only in server memory: never written to disk or shown again, and forgotten on shutdown |
+| `--git-proxy http://127.0.0.1:10808` | Sends public Git imports through a proxy on this machine (local addresses only); the proxy resolves hostnames, so local IP pinning is skipped |
+
+> On Windows, if importing a deeply nested repository reports a path over 260 characters, enable long paths or use a shorter `--workspace`.
+
+![Chat interface](docs/assets/agent-chat.png)
+
+## 🧠 How it works
+
+```text
+                ┌──────────── Offline preparation (once per import) ────────────┐
+Python repo ──→ AST parsing ──→ chunks ──→ SQLite index (BM25)
+                                      ├─→ vector index (all-MiniLM-L6-v2)
+                                      └─→ relation graph (call / import / containment / test)
+
+Question ──→ LangGraph agent loop (up to 6 steps)
+              ├─ search_code      lexical search for code locations
+              ├─ read_code        read lines of a symbol and mint an evidence ID
+              └─ related_symbols  inspect neighbors in the relation graph
+         ──→ cited answer (every citation validated)
+```
+
+| Layer | Technology |
+| --- | --- |
+| Agent orchestration | LangGraph state graph, native OpenAI function calling, Anthropic SDK tool use, Pydantic argument validation |
+| Retrieval | BM25, Sentence-Transformers vectors, RRF hybrid fusion, graph-based structure reranking |
+| Code understanding | Python `ast` static analysis, call and import resolution |
+| Service | FastAPI + Uvicorn on loopback; persistent sessions, idempotent turns, cancellation |
+| Engineering | uv, pytest, Ruff, Windows / Linux CI, Docker |
+
+## 📊 What the experiments found
+
+The project started from a research question: **does repository structure help retrieve more relevant code?**
+
+- Five strategies (BM25, Dense, Hybrid, Symbol-aware, Structure-aware) were compared in 45 frozen runs over 8 repositories and 170 questions.
+- **Hybrid (BM25 + vectors) is the best overall.** Structure reranking raised Recall@10 on cross-file questions from 0.71 to 0.75, but lowered aggregate NDCG@10 by about 0.08 (repository-cluster bootstrap 95% interval entirely below zero).
+- Ablations traced the loss mainly to **call-relation boosts displacing stronger direct matches**. The agent uses the graph differently: instead of boosting neighbors by a fixed rule, it exposes the graph as a tool consulted when needed. The two approaches have not yet been compared directly.
+
+> Note: the agent has three live acceptance turns plus offline tests; no large-scale effectiveness evaluation yet, and relevance labels are provisional. Full metrics, statistics and limitations follow below and in [RESULTS.md](RESULTS.md).
+
+---
+
+## Research details: Structure-Aware Code Retrieval and Evaluation
 
 ## Python repository investigation agent
 
@@ -13,9 +104,10 @@ Each turn saves the tool events, cited lines, request state, token usage and est
 uv run --locked sacr workbench serve
 ```
 
-Open [the agent](http://127.0.0.1:8765/agent). Import a repository from the linked
-workbench first. The agent needs the index and graph only. Offline demo mode uses a
-deterministic decision fixture. OpenAI mode asks for approval for each paid turn.
+Open [the agent](http://127.0.0.1:8765/) and use **＋ Import repository**. The agent
+needs the index and graph only, and every paid turn asks for approval. The deterministic
+offline decision fixture (`offline_fixture`) remains in the API and tests for free replays
+and CI; it is no longer shown in the page.
 The [agent guide](docs/agent-v1.md) includes a zero-cost replay of three real acceptance
 turns, including a failed decision and a successful recovery from a tool error.
 
@@ -96,7 +188,10 @@ keep their original text, with no network request or paid action from the switch
 4. For optional answers, prepare a plan and review its model, request limit and total
    estimate. Explicitly confirm paid generation and budget. Configure
    `OPENAI_API_KEY` only in the server's local environment before starting it;
-   restart the server after environment changes. Never enter the key in the page.
+   restart the server after environment changes. Never enter the key in this page.
+   (The agent chat page at `/agent` also reads keys from the environment by default.
+   Start with `--allow-browser-keys` to enable its **API keys** dialog; keys entered
+   there stay in server memory only and are never saved.)
 5. Open answer citations to inspect source. Use **History / 历史记录** to reopen
    the saved comparison. Reopening or refreshing does not repeat paid requests.
 

@@ -12,7 +12,7 @@
 <body>
   <a class="skip-link" href="#main" data-i18n="ui.skip"></a>
   <aside class="sidebar">
-    <a class="brand" href="#"><span class="brand-mark">S</span><span>SACR<span class="brand-sub" data-i18n="ui.brand_subtitle"></span></span></a>
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span><span>SACR<span class="brand-sub" data-i18n="ui.brand_subtitle"></span></span></a>
     <div class="language-control"><label for="language-select" data-i18n="ui.language"></label><select id="language-select" aria-label="Language / 语言"><option value="en">English</option><option value="zh-CN">简体中文</option></select></div>
     <p class="sidebar-label" data-i18n="ui.workspace"></p>
     <nav data-i18n-aria-label="ui.main_navigation">
@@ -50,6 +50,7 @@
               <button id="import-button" class="button primary" type="submit"><span data-i18n="ui.import_prepare"></span><span aria-hidden="true">↗</span></button>
             </div>
             <p class="field-help" data-i18n="ui.import_help"></p>
+            <p class="field-help" id="git-proxy-note" data-i18n="app.gitProxyOn" hidden></p>
           </form>
         </details>
       </section>
@@ -57,6 +58,7 @@
       <section id="job-panel" class="panel job-panel" aria-labelledby="job-heading" hidden>
         <div class="section-heading"><div><span id="job-indicator" class="live-dot"></span><h2 id="job-heading" data-i18n="ui.job_progress"></h2></div><span id="job-status" class="pill"></span></div>
         <div id="job-stages" class="stage-list" aria-live="polite"></div>
+        <p id="job-time" class="small muted"></p>
         <p id="job-error" class="error-text" hidden></p>
         <p id="job-id" class="small muted mono"></p>
       </section>

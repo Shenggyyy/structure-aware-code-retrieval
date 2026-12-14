@@ -9,6 +9,7 @@ description = "Code retrieval and evaluation for repository-level LLM applicatio
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=1,<2",
     "fastapi>=0.141.1,<0.142",
     "langgraph>=1,<2",
     "pathspec>=0.12,<2",

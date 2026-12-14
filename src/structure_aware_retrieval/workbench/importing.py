@@ -157,6 +157,44 @@ def _public_address(host: str) -> str:
     return f"[{address}]" if ":" in address else address
 
 
+# Off by default. Set at server start with --git-proxy; only a proxy on this machine is
+# accepted. Through a proxy the proxy resolves the hostname, so the local IP pin below
+# cannot apply; hostname validation still rejects IPs, ports and local-only names.
+_GIT_PROXY: str | None = None
+
+
+def configure_git_proxy(proxy: str | None) -> str | None:
+    global _GIT_PROXY
+    if proxy in (None, ""):
+        _GIT_PROXY = None
+        return None
+    parsed = urlsplit(proxy)
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+    if (
+        parsed.scheme not in {"http", "socks5", "socks5h"}
+        or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or port is None
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError(
+            "Git proxy must be a local address such as http://127.0.0.1:10808 "
+            "or socks5h://127.0.0.1:10808, without credentials"
+        )
+    _GIT_PROXY = f"{parsed.scheme}://{parsed.netloc}"
+    return _GIT_PROXY
+
+
+def git_proxy() -> str | None:
+    return _GIT_PROXY
+
+
 def _git_environment() -> dict[str, str]:
     environment = {
         key: value
@@ -191,7 +229,7 @@ def _git(*arguments: str, cwd: Path, resolve: str | None = None) -> bytes:
         "protocol.allow=never",
         "protocol.https.allow=always",
         "http.followRedirects=false",
-        "http.proxy=",
+        "http.proxy=" + (_GIT_PROXY or ""),
         "http.sslVerify=true",
         "http.extraHeader=",
         "http.cookieFile=",
@@ -345,7 +383,7 @@ def _collect(root: Path) -> tuple[dict[str, bytes], dict]:
 
 def _remote_tree(url: str, host: str, ref: str, staging: Path) -> tuple[Path, str]:
     started = time.monotonic()
-    address = _public_address(host)
+    address = None if _GIT_PROXY else _public_address(host)
     configuration = _git("help", "--config", cwd=staging)
     if b"http.curloptResolve" not in configuration.splitlines():
         raise ValueError("Git with http.curloptResolve support is required for public imports")
@@ -360,7 +398,7 @@ def _remote_tree(url: str, host: str, ref: str, staging: Path) -> tuple[Path, st
         url,
         ref,
         cwd=bare,
-        resolve=f"{host}:443:{address}",
+        resolve=None if address is None else f"{host}:443:{address}",
     )
     commit = _git("rev-parse", "--verify", "FETCH_HEAD^{commit}", cwd=bare).decode("ascii").strip()
     if not _COMMIT.fullmatch(commit):
@@ -668,9 +706,21 @@ def import_repository(
         progress("completed", repository_id=repository_id, cache_hit=False)
         return result
     except (OSError, ValueError) as error:
-        message = (
-            str(error) if isinstance(error, ValueError) else "Cannot read or save repository files"
-        )
+        if isinstance(error, ValueError):
+            message = str(error)
+        else:
+            # Name the failing file and the OS reason, so a locked, unreadable or overly long
+            # path can be fixed. Only the file's base name is shown, never its full path.
+            name = Path(error.filename).name if getattr(error, "filename", None) else ""
+            reason = (error.strerror or type(error).__name__)[:200]
+            if os.name == "nt" and len(str(getattr(error, "filename", "") or "")) >= 260:
+                reason = (
+                    "path longer than the Windows 260-character limit; enable long paths "
+                    "or use a shorter --workspace"
+                )
+            message = "Cannot read or save repository files" + (
+                f" ({reason}{': ' + name[:120] if name else ''})" if reason else ""
+            )
         progress("failed", error=message)
         raise ValueError(message) from error
     except BaseException:

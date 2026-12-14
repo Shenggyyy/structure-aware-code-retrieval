@@ -70,6 +70,9 @@ def test_contracts_and_boundaries(snapshot):
         lambda *_: None,
     )
     assert run["status"] == "invalid_answer"
+    reply = {"action": "answered", "arguments_json": "{}", "message": "I read code.", "claims": []}
+    run = investigate(snapshot, "hi", [], lambda *_: reply, lambda *_: None)
+    assert run["status"] == "replied" and run["answer"] == {"message": "I read code."}
 
 
 def test_native_provider_returns_bound_tool_output():

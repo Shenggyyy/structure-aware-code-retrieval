@@ -53,12 +53,32 @@ def serve_browser(
         Path, typer.Option(help="Already prepared local embedding model")
     ] = Path("artifacts/models"),
     port: Annotated[int, typer.Option(min=1, max=65535, help="Local HTTP port")] = 8765,
+    allow_browser_keys: Annotated[
+        bool,
+        typer.Option(
+            help="Let the agent page accept OpenAI/Anthropic API keys, kept in server "
+            "memory only. Off by default: keys come from environment variables."
+        ),
+    ] = False,
+    git_proxy: Annotated[
+        str | None,
+        typer.Option(
+            help="Send public Git imports through a proxy on this machine, e.g. "
+            "http://127.0.0.1:10808. Off by default; imports then connect directly."
+        ),
+    ] = None,
 ) -> None:
     """Open a local-only browser workflow for import, context comparison and history."""
     from structure_aware_retrieval.workbench.server import serve
 
     try:
-        serve(workspace, model_cache=model_cache, port=port)
+        serve(
+            workspace,
+            model_cache=model_cache,
+            port=port,
+            allow_browser_keys=allow_browser_keys,
+            git_proxy=git_proxy,
+        )
     except (OSError, ValueError, sqlite3.Error) as error:
         _failure(error)
 

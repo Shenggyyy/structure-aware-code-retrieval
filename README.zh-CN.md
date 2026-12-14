@@ -1,6 +1,97 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-# Structure-Aware Code Retrieval and Evaluation for Repository-Level LLM Applications
+<div align="center">
+
+# SACR · 与你的代码仓库对话
+
+**一个能读懂 Python 仓库的 AI 代码助手：自己搜索、读代码、顺着调用关系追查，每句回答都附上源码出处。**
+
+![对话演示](docs/assets/agent-demo.gif)
+
+</div>
+
+## ✨ 亮点
+
+- **像 ChatGPT 一样对话**：选中仓库就能直接提问，支持多轮追问；对话自动保存，可建分区归类、删除，仓库可自定义名称。
+- **GPT 与 Claude 可选**：决策模型可在 OpenAI GPT 与 Anthropic Claude（Opus、Sonnet、Haiku 等）之间切换；配置 key 后还能刷新列出该 key 实际可用的模型。
+- **看得见的调查过程**：Agent 每一步做了什么（搜索、读取哪个文件第几行、查看哪些相关函数）都实时展示，可以展开查看细节。
+- **回答有据可查**：每条结论都带引用角标，点击即可看到对应源码。引用只能来自 Agent 本轮真正读过的代码，由系统校验，减少幻觉。
+- **能理解代码结构**：基于 AST 静态分析建立调用、导入、包含和测试关系图，Agent 可以顺着调用链跨文件追查。
+- **安全、可控**：只读不执行仓库代码；模型只能通过符号 ID 访问代码，不能接触文件路径；每轮最多 6 步、90 秒，付费调用前需要逐轮确认费用。API key 默认只从环境变量读取，导入默认直连并绑定已校验的公网 IP，放宽任一项都需要启动时显式开启。
+- **有实验支撑**：五种检索策略在 8 个仓库、170 个问题上做过固定配置的对比实验，详见下文。
+
+## 🚀 一分钟体验（无需 API key）
+
+需要 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git。以下命令会加载一段已保存的真实对话，不调用任何付费模型：
+
+```powershell
+uv sync --locked --dev
+uv run --locked python scripts/agent_demo.py --replay --output artifacts/agent-replay
+uv run --locked sacr workbench serve --workspace artifacts/agent-replay/workspace
+```
+
+打开 <http://127.0.0.1:8765/>，在左侧选择历史对话即可查看这段已保存的真实对话。
+想分析自己的仓库，点击左侧“＋ 导入仓库”，粘贴公开的 GitHub 地址或本地目录；导入完成后选好模型就能直接提问。五种检索策略的对比实验页保留在 `/lab`。
+
+### 使用真实模型
+
+在启动服务前设置环境变量，即可在“决策模式”中选择对应模型（每轮仍需确认费用）：
+
+```powershell
+$env:OPENAI_API_KEY = "<你的 OpenAI key>"
+$env:ANTHROPIC_API_KEY = "<你的 Anthropic key>"
+uv run --locked sacr workbench serve
+```
+
+Windows 上也可以一键启动：`powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1`。脚本会安装向量依赖、首次下载向量模型，并在检测到本机代理（环境变量或 Windows 系统代理）时自动加上 `--git-proxy`。
+
+可选的启动开关（默认都关闭）：
+
+| 开关 | 作用 |
+| --- | --- |
+| `--allow-browser-keys` | 允许在对话页的“API 密钥”窗口填写 key；key 只保存在服务进程内存中，不写盘、不回显，服务停止即失效 |
+| `--git-proxy http://127.0.0.1:10808` | 让公开仓库导入走本机代理（仅接受本机地址）；此时由代理解析域名，本地 IP 绑定检查不生效 |
+
+> Windows 上导入目录层级很深的仓库时，若提示路径超过 260 字符，请开启系统长路径支持，或使用更短的 `--workspace`。
+
+![对话界面](docs/assets/agent-chat.png)
+
+## 🧠 工作原理
+
+```text
+                ┌──────────── 离线准备（导入仓库时一次完成） ────────────┐
+Python 仓库 ──→ AST 解析 ──→ 代码块 ──→ SQLite 索引（BM25）
+                                    ├─→ 向量索引（all-MiniLM-L6-v2）
+                                    └─→ 关系图（调用 / 导入 / 包含 / 测试）
+
+用户提问 ──→ LangGraph Agent 循环（最多 6 步）
+              ├─ search_code      关键词搜索代码位置
+              ├─ read_code        读取指定函数的源码行，生成证据 ID
+              └─ related_symbols  沿关系图查看相关函数
+          ──→ 带引用的回答（每个引用都经过校验）
+```
+
+| 层 | 技术 |
+| --- | --- |
+| Agent 编排 | LangGraph 状态图、OpenAI 原生 function calling、Anthropic 官方 SDK tool use、Pydantic 参数校验 |
+| 检索 | BM25、Sentence-Transformers 向量、RRF 混合检索、基于关系图的结构重排 |
+| 代码理解 | Python `ast` 静态分析、调用与导入解析 |
+| 服务 | FastAPI + Uvicorn，本机运行；会话持久化、幂等提交、可取消 |
+| 工程 | uv、pytest、Ruff、Windows / Linux CI、Docker |
+
+## 📊 实验发现
+
+项目先做了一个研究问题：**代码仓库的结构信息，能否帮助检索到更相关的代码？**
+
+- 在 8 个仓库、170 个问题上对比了 BM25、Dense、Hybrid、Symbol-aware、Structure-aware 五种策略，共 45 组固定配置实验。
+- **Hybrid（BM25 + 向量）综合表现最好**；结构重排在跨文件问题上把 Recall@10 从 0.71 提高到 0.75，但整体排序质量 NDCG@10 下降约 0.08（按仓库聚类 bootstrap 的 95% 区间完全小于 0）。
+- 消融实验定位到主要原因是**调用关系加分挤掉了原本更准确的直接匹配**。Agent 采用了另一种使用关系图的方式：不按固定规则给关系邻居加分，而是把关系图做成工具，由 Agent 按需查看。两种方式尚未做直接对比实验。
+
+> 说明：Agent 目前完成了 3 轮真实模型验收和多轮离线测试，尚未做大规模效果评测；相关性标签为暂定标签。完整数据、统计方法和局限见下方及 [RESULTS.md](RESULTS.md)。
+
+---
+
+## 研究与实验详情：Structure-Aware Code Retrieval and Evaluation
 
 ## 面向 Python 仓库的代码理解与问题定位 Agent
 
@@ -12,8 +103,8 @@ FastAPI 工作台中的 LangGraph Agent 可以根据工具返回结果选择搜�
 uv run --locked sacr workbench serve
 ```
 
-打开 [Agent 页面](http://127.0.0.1:8765/agent)，首次使用时从页面链接进入工作台导入仓库。
-Agent 只需要索引和关系图。离线演示通过规则选择工具，OpenAI 模式逐轮确认费用。
+打开 [Agent 页面](http://127.0.0.1:8765/)，在左侧“＋ 导入仓库”。
+Agent 只需要索引和关系图，每轮付费调用前都需确认费用。离线规则决策（`offline_fixture`）仍保留在 API 与测试中，用于免费回放和 CI，不再出现在网页上。
 [开发与演示指南](docs/agent-v1.md)包含三题真实验收的免费回放，其中保留了一次决策格式失败，
 以及一次模型根据越界错误纠正读取范围的完整过程。
 
@@ -76,7 +167,7 @@ Python HTTP 层使用 FastAPI 定义路由、Uvicorn 运行服务，现有 HTML/
 3. 输入问题，点击 **Preview all five strategies / 运行五策略预览**，比较检索到的代码证据。某个策略失败或缺失时会如实显示，不补造结果。
 4. 如需模型回答，先生成费用计划，核对模型、请求上限和合计估算，再明确确认付费生成与预算。
    启动服务前，仅在服务端本机环境变量中配置 `OPENAI_API_KEY`；修改环境变量后需重启服务。
-   不要在网页中输入密钥。
+   不要在这个页面中输入密钥。（`/agent` 对话页默认同样只读环境变量；用 `--allow-browser-keys` 启动后才会出现 **API 密钥** 设置，在那里填写的密钥只保存在服务进程内存中，不会写入磁盘。）
 5. 点击回答中的引用查看源码，通过 **History / 历史记录** 重新打开保存的对比。重新打开或刷新页面不会重复付费请求。
 
 启动服务、导入仓库、预览上下文、生成费用计划和查看历史都不会调用回答模型。
