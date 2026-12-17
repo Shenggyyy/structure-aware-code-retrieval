@@ -217,6 +217,46 @@ def test_get_rejects_foreign_host_origin_and_cross_site(tmp_path, headers):
         assert "Access-Control-Allow-Origin" not in output
 
 
+NAVIGATE = {
+    "Sec-Fetch-Site": "cross-site",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Dest": "document",
+}
+
+
+@pytest.mark.parametrize("path", ["/", "/agent", "/lab"])
+def test_link_from_another_site_opens_page(tmp_path, path):
+    with running(tmp_path / "w") as instance:
+        status, value, output = request(instance, path, headers=NAVIGATE)
+        assert status == 200 and b"<html" in value.lower()
+        assert "Access-Control-Allow-Origin" not in output
+
+
+@pytest.mark.parametrize(
+    ("path", "headers"),
+    [
+        ("/api/session", NAVIGATE),
+        ("/agent.js", NAVIGATE),
+        ("/", {"Sec-Fetch-Site": "cross-site"}),
+        ("/", {**NAVIGATE, "Sec-Fetch-Dest": "iframe"}),
+        ("/", {**NAVIGATE, "Sec-Fetch-Mode": "no-cors"}),
+    ],
+)
+def test_cross_site_rejects_everything_but_page_navigation(tmp_path, path, headers):
+    with running(tmp_path / "w") as instance:
+        status, value, _ = request(instance, path, headers=headers)
+        assert status == 403 and value == {"error": "Cross-site requests are not allowed"}
+
+
+def test_cross_site_navigation_cannot_post(tmp_path):
+    with running(tmp_path / "w") as instance:
+        status, _, _ = request(
+            instance, "/api/import", method="POST", payload={"source": "."}, headers=NAVIGATE
+        )
+        assert status == 403
+        assert instance.jobs.list() == []
+
+
 @pytest.mark.parametrize(
     "headers",
     [
