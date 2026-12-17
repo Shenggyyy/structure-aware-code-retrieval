@@ -53,12 +53,14 @@ The first stage of the project was a retrieval study: **does repository structur
 You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). These commands load a saved real conversation. **They call no paid model and need no API key:**
 
 ```powershell
+git clone https://github.com/Shenggyyy/structure-aware-code-retrieval.git
+cd structure-aware-code-retrieval
 uv sync --locked --dev
 uv run --locked python scripts/agent_demo.py --replay --output artifacts/agent-replay
 uv run --locked sacr workbench serve --workspace artifacts/agent-replay/workspace
 ```
 
-Open <http://127.0.0.1:8765/> and pick the saved conversation on the left. The second turn shows the whole recovery: an out-of-range read fails, the model corrects the line range from the error, then answers citing the test assertion. The third turn shows abstention when no evidence exists.
+Open <http://127.0.0.1:8765/> and pick the saved conversation on the left. The second turn shows the whole recovery: an out-of-range read fails, the model corrects the line range from the error, then answers citing the test assertion. The third turn shows abstention when no evidence exists. Press `Ctrl+C` in the terminal to stop.
 
 ### Verification evidence
 
@@ -148,13 +150,13 @@ Numbers come from the expanded test set in [RESULTS.md](RESULTS.md) (5 repositor
 
 ## Using real models
 
-Copy `.env.example` to `.env.local` (git-ignored), add this project's keys, then start:
+From the project folder, copy `.env.example` to `.env.local` (git-ignored), add this project's keys, then start:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
 ```
 
-A key set in `.env.local` wins; an empty one falls back to the global environment variable of the same name. The script also installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a local proxy. Each turn still asks for cost approval. Launch flags, manual startup and saved-run replay are in the [user guide](docs/guide.md).
+A key set in `.env.local` wins; an empty one falls back to the global environment variable of the same name. The script also installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a local proxy. Each turn still asks for cost approval. Step-by-step setup, from installing the tools to importing a repository, asking and stopping, is in the [user guide quick start](docs/guide.md#quick-start).
 
 ## Scope and limits
 
