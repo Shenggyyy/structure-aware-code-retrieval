@@ -83,6 +83,22 @@ def test_direct_transport_cannot_bypass_origin_or_session_checks(
     assert application.jobs.list() == []
 
 
+def test_direct_transport_allows_cross_site_page_navigation_only(application):
+    navigate = [
+        (b"sec-fetch-site", b"cross-site"),
+        (b"sec-fetch-mode", b"navigate"),
+        (b"sec-fetch-dest", b"document"),
+    ]
+    status, _ = asyncio.run(_exchange(application, "/agent", headers=list(navigate)))
+    assert status == 200
+    status, _ = asyncio.run(_exchange(application, "/api/session", headers=list(navigate)))
+    assert status == 403
+    headers = _post_headers(application, 2) + navigate
+    status, _ = asyncio.run(_exchange(application, "/api/import", method="POST", headers=headers))
+    assert status == 403
+    assert application.jobs.list() == []
+
+
 @pytest.mark.parametrize("method", ["HEAD", "OPTIONS", "PUT", "DELETE"])
 def test_direct_transport_does_not_enable_framework_methods(application, method):
     status, body = asyncio.run(_exchange(application, "/api/session", method=method))

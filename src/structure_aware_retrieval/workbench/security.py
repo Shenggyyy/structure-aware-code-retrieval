@@ -56,13 +56,29 @@ def _values(headers: list[tuple[bytes, bytes]], key: bytes) -> list[str]:
     return [value.decode("latin-1") for name, value in headers if name.lower() == key]
 
 
-def _guard(headers, *, origin: str, csrf_token: str, mutation: bool) -> None:
+# HTML pages a user may open from a link on another site. A top-level navigation
+# shows the page to the user only; the other site can neither read it nor send
+# the session token, which every API request and mutation still requires.
+PAGE_PATHS = frozenset({"/", "/agent", "/lab"})
+
+
+def _page_navigation(headers, path: str) -> bool:
+    return (
+        path in PAGE_PATHS
+        and _values(headers, b"sec-fetch-mode") == ["navigate"]
+        and _values(headers, b"sec-fetch-dest") == ["document"]
+    )
+
+
+def _guard(headers, *, origin: str, csrf_token: str, mutation: bool, path: str = "") -> None:
     if _values(headers, b"host") != [origin.removeprefix("http://")]:
         raise RequestError(403, "Only this loopback origin is allowed")
     origins = _values(headers, b"origin")
     if origins and origins != [origin]:
         raise RequestError(403, "Foreign origins are not allowed")
-    if "cross-site" in _values(headers, b"sec-fetch-site"):
+    if "cross-site" in _values(headers, b"sec-fetch-site") and (
+        mutation or not _page_navigation(headers, path)
+    ):
         raise RequestError(403, "Cross-site requests are not allowed")
     if mutation:
         if origins != [origin]:
@@ -168,6 +184,7 @@ class WorkbenchBoundary:
                 origin=self.origin,
                 csrf_token=self.csrf_token,
                 mutation=scope["method"] == "POST",
+                path=scope["path"],
             )
             _canonical_target(scope)
             await self.app(scope, receive, secured_send)
@@ -281,6 +298,7 @@ class WorkbenchH11Protocol(H11Protocol):
                 origin=state.origin,
                 csrf_token=state.csrf_token,
                 mutation=method == b"POST",
+                path=request_line[1].decode("ascii"),
             )
             if method == b"POST":
                 # Preserve the existing guard -> route -> body rejection
