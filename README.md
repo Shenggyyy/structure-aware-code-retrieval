@@ -53,12 +53,14 @@ SACR 面向“接手一个陌生 Python 仓库”的场景：跨文件追踪调�
 需要 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。以下命令加载一段已保存的真实对话，**不调用任何付费模型，也不需要 API key**：
 
 ```powershell
+git clone https://github.com/Shenggyyy/structure-aware-code-retrieval.git
+cd structure-aware-code-retrieval
 uv sync --locked --dev
 uv run --locked python scripts/agent_demo.py --replay --output artifacts/agent-replay
 uv run --locked sacr workbench serve --workspace artifacts/agent-replay/workspace
 ```
 
-打开 <http://127.0.0.1:8765/>，在左侧选择历史对话。第二轮展示了一次越界读取失败、模型根据报错修正行范围、再引用测试断言作答的完整过程；第三轮展示了找不到证据时如何拒答。
+打开 <http://127.0.0.1:8765/>，在左侧选择历史对话。第二轮展示了一次越界读取失败、模型根据报错修正行范围、再引用测试断言作答的完整过程；第三轮展示了找不到证据时如何拒答。看完后在终端按 `Ctrl+C` 停止。
 
 ### 验证证据
 
@@ -148,13 +150,13 @@ sequenceDiagram
 
 ## 使用真实模型
 
-把 `.env.example` 复制为 `.env.local`（已被 git 忽略），填入本项目专用的 key，然后一键启动：
+在项目目录中，把 `.env.example` 复制为 `.env.local`（已被 git 忽略），填入本项目专用的 key，然后一键启动：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
 ```
 
-`.env.local` 里填了的 key 优先，没填的沿用系统里同名的环境变量。脚本还会安装向量依赖、首次下载向量模型，并在检测到本机代理时加上 `--git-proxy`。选好模型后每轮仍需确认费用。启动开关、手动启动步骤和历史回放见[使用指南](docs/guide.zh-CN.md)。
+`.env.local` 里填了的 key 优先，没填的沿用系统里同名的环境变量。脚本还会安装向量依赖、首次下载向量模型，并在检测到本机代理时加上 `--git-proxy`。选好模型后每轮仍需确认费用。从安装工具到导入仓库、提问、停止的完整步骤，见[使用指南 · 快速开始](docs/guide.zh-CN.md#快速开始)。
 
 ## 适用范围与局限
 

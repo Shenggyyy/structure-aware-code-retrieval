@@ -2,26 +2,64 @@
 
 # SACR 使用指南
 
-本文收录从首页移出的完整启动步骤、启动开关、历史回放、第一阶段检索工作台、适用范围与开发说明。首页见 [README](../README.md)。
+本文从零开始说明如何启动 SACR，并收录启动开关、历史回放、第一阶段检索工作台、适用范围与开发说明。首页见 [README](../README.md)。
 
-## 使用真实模型
+## 快速开始
 
-每个项目使用自己的 API key：把 `.env.example` 复制为 `.env.local`（已被 git 忽略，不会提交），填入本项目专用的 key，然后一键启动：
+以下步骤在 Windows PowerShell 中执行。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
-```
+1. **安装工具**：安装 [Git](https://git-scm.com/downloads) 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。项目通过 `.python-version` 指定 Python 3.12，uv 会自动安装，无需另装 Python。
 
-脚本只把 `.env.local` 里的 key 加载到本次服务进程，`.env.local` 里填了的 key 优先，没填的沿用系统里同名的全局环境变量，因此不同项目可以各用一组 key。它还会安装向量依赖、首次下载向量模型，并在检测到本机代理（环境变量或 Windows 系统代理）时自动加上 `--git-proxy`。选好模型后，每轮仍需确认费用。
+2. **下载项目并进入目录**。之后的命令都要在这个目录里执行，否则会提示找不到脚本：
 
-可选的启动开关（默认都关闭）：
+   ```powershell
+   git clone https://github.com/Shenggyyy/structure-aware-code-retrieval.git
+   cd structure-aware-code-retrieval
+   ```
+
+3. **填写 API key（可跳过）**。只想先看免费回放、不调用付费模型，就跳过这一步。要用 GPT 或 Claude 时，复制配置模板：
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   notepad .env.local
+   ```
+
+   在打开的文件里填上本项目要用的 key，没有的留空，保存即可：
+
+   ```text
+   OPENAI_API_KEY=sk-...
+   ANTHROPIC_API_KEY=sk-ant-...
+   ```
+
+   `.env.local` 已被 git 忽略，不会被提交。里面填了的 key 优先；留空的会沿用系统里同名的环境变量。
+
+4. **一键启动**：
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
+   ```
+
+   第一次运行会安装依赖并下载向量模型，需要联网，耗时几分钟；之后启动很快。启动时会显示每个 key 的来源（`.env.local`、`global environment` 或 `not set`）。脚本检测到本机代理（环境变量或 Windows 系统代理）时，会自动让仓库导入走这个代理。
+
+5. **打开网页使用**：保持终端窗口不关，在浏览器打开 <http://127.0.0.1:8765/>。
+   - 点击左侧 **＋ 导入仓库**，粘贴公开的 GitHub 地址或本地目录，等索引完成；
+   - 在下方 **决策模式** 选择模型（没有配置 key 时这里没有可选模型）；
+   - 输入问题，勾选费用确认后发送。
+
+6. **停止服务**：回到终端按 `Ctrl+C`。下次启动重复第 4 步即可，导入过的仓库和对话都会保留在 `artifacts/workbench`。
+
+不想安装向量依赖，或想手动控制每一步，见下方[手动启动](#手动启动与第一阶段检索工作台)。
+
+### 启动开关
+
+一键脚本支持 `-Port 8766`（换端口）、`-Workspace <目录>`（换数据目录）和 `-NoProxy`（不使用本机代理）。手动启动 `sacr workbench serve` 时还有两个开关，默认都关闭：
 
 | 开关 | 作用 |
 | --- | --- |
 | `--allow-browser-keys` | 允许在对话页的“API 密钥”窗口填写 key；key 只保存在服务进程内存中，不写盘、不回显，服务停止即失效 |
 | `--git-proxy http://127.0.0.1:10808` | 让公开仓库导入走本机代理（仅接受本机地址）；此时由代理解析域名，本地 IP 绑定检查不生效 |
 
-> Windows 上导入目录层级很深的仓库时，若提示路径超过 260 字符，请开启系统长路径支持，或使用更短的 `--workspace`。
+> Windows 上导入目录层级很深的仓库时，若提示路径超过 260 字符，请开启系统长路径支持，或使用更短的 `-Workspace`。
 
 ![对话界面](assets/agent-chat.png)
 ## 原检索与单轮 QA 阶段交付记录
@@ -51,7 +89,9 @@ Symbol-aware 和 Structure-aware 五种检索策略，并使用检索证据生�
 不代表本轮新生成，也不是正确率评分。问题和模型回答保留原文。点击证据可以查看保存的源码与行号；
 较窄的屏幕可以横向滚动查看五列结果。这张第一阶段截图保留了当时的中文界面；
 当前页面可通过 **Interface language / 界面语言** 在 English 和简体中文之间切换。
-## 启动工作台
+## 手动启动与第一阶段检索工作台
+
+这是一键脚本之外的手动方式，结果与[快速开始](#快速开始)相同：服务启动后，首页 <http://127.0.0.1:8765/> 是对话页，第一阶段的五策略检索对比页在 `/lab`。
 
 安装 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)，然后使用 PowerShell
 执行以下命令。项目通过 `.python-version` 指定 Python 3.12，uv 可以自动安装对应版本。
@@ -74,6 +114,8 @@ Python HTTP 层使用 FastAPI 定义路由、Uvicorn 运行服务，现有 HTML/
 通过 **Interface language / 界面语言** 切换同一套界面。优先使用已保存的选择；没有有效保存值时，浏览器首选语言
 以 `zh` 开头则使用中文，否则使用英文。浏览器允许本地存储时会记住选择。切换仅改变界面文案，
 问题、源码、回答和原始记录保留原文，切换动作不会发起网络请求或付费操作。
+
+以下步骤是第一阶段五策略对比页 `/lab` 的用法，对话页的用法见[快速开始](#快速开始)第 5 步：
 
 1. 输入公开 HTTPS Git URL 或本地目录。远程仓库可在 ref 字段填写完整 commit，以固定可复现的版本；
    填写 `HEAD` 则解析当前版本。本地路径对应运行服务的电脑上的目录。

@@ -2,26 +2,64 @@
 
 # SACR user guide
 
-Full startup steps, launch flags, saved-run replay, the first-stage retrieval workbench, scope and development notes, moved here from the [README](../README.en.md).
+This guide starts SACR from scratch, and also covers launch flags, saved-run replay, the first-stage retrieval workbench, scope and development notes. The home page is the [README](../README.en.md).
 
-## Using real models
+## Quick start
 
-Each project uses its own API keys: copy `.env.example` to `.env.local` (git-ignored, never committed), add this project's keys, then start:
+Run these steps in Windows PowerShell.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
-```
+1. **Install the tools**: install [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/). The project pins Python 3.12 in `.python-version`, and uv installs it for you.
 
-The script loads the keys from `.env.local` into this server process only; a key left empty there falls back to the global variable of the same name, so different projects can use different keys. It also installs the Dense extra, downloads the embedding model once, and adds `--git-proxy` when it finds a proxy on this machine (environment or Windows system proxy). Each turn still asks for cost approval.
+2. **Clone the project and enter its folder.** Run every later command from this folder, or the script will not be found:
 
-Optional startup flags (both off by default):
+   ```powershell
+   git clone https://github.com/Shenggyyy/structure-aware-code-retrieval.git
+   cd structure-aware-code-retrieval
+   ```
+
+3. **Add API keys (optional).** Skip this step to try the free replay without calling a paid model. To use GPT or Claude, copy the template:
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   notepad .env.local
+   ```
+
+   Fill in the keys this project should use, leave the others empty, and save:
+
+   ```text
+   OPENAI_API_KEY=sk-...
+   ANTHROPIC_API_KEY=sk-ant-...
+   ```
+
+   `.env.local` is git-ignored and never committed. A key set there wins; an empty one falls back to the system environment variable of the same name.
+
+4. **Start everything with one command:**
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\start-workbench.ps1
+   ```
+
+   The first run installs dependencies and downloads the embedding model, which needs the network and takes a few minutes; later starts are quick. On start it prints where each key came from (`.env.local`, `global environment` or `not set`). If it finds a proxy on this machine (environment or Windows system proxy), repository imports go through it.
+
+5. **Open the page:** keep the terminal open and visit <http://127.0.0.1:8765/>.
+   - Click **+ Import repository** on the left, paste a public GitHub URL or a local folder, and wait for indexing;
+   - Pick a model under **Decision mode** (the list is empty when no key is configured);
+   - Type a question, tick the cost confirmation, and send.
+
+6. **Stop the server:** press `Ctrl+C` in the terminal. Repeat step 4 next time; imported repositories and conversations stay in `artifacts/workbench`.
+
+To skip the Dense extra or control each step yourself, see [manual startup](#manual-startup-and-the-first-stage-retrieval-workbench) below.
+
+### Launch flags
+
+The script accepts `-Port 8766` (another port), `-Workspace <folder>` (another data folder) and `-NoProxy` (ignore the local proxy). Starting `sacr workbench serve` manually adds two flags, both off by default:
 
 | Flag | Effect |
 | --- | --- |
 | `--allow-browser-keys` | Lets the chat page's **API keys** dialog accept keys, kept only in server memory: never written to disk or shown again, and forgotten on shutdown |
 | `--git-proxy http://127.0.0.1:10808` | Sends public Git imports through a proxy on this machine (local addresses only); the proxy resolves hostnames, so local IP pinning is skipped |
 
-> On Windows, if importing a deeply nested repository reports a path over 260 characters, enable long paths or use a shorter `--workspace`.
+> On Windows, if importing a deeply nested repository reports a path over 260 characters, enable long paths or use a shorter `-Workspace`.
 
 ![Chat interface](assets/agent-chat.png)
 ## Original retrieval and QA delivery
@@ -61,7 +99,9 @@ and line numbers; narrower screens can scroll the five columns horizontally. Thi
 Stage 1 screenshot retains the Chinese interface from that checkpoint. The current
 page offers **Interface language / 界面语言** selection between English and 简体中文.
 
-## Workbench quickstart
+## Manual startup and the first-stage retrieval workbench
+
+This is the manual alternative to the one-command script, with the same result: once the server runs, <http://127.0.0.1:8765/> opens the chat page, and the first-stage five-strategy comparison lives at `/lab`.
 
 Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 Use PowerShell; Python 3.12 is selected by `.python-version` and uv can install it.
@@ -89,6 +129,8 @@ otherwise the first browser language selects Chinese when it starts with `zh`, a
 English in other cases. The choice persists when browser storage is available.
 Switching changes interface wording only: questions, code, answers and raw records
 keep their original text, with no network request or paid action from the switch.
+
+The steps below use the first-stage five-strategy page at `/lab`. For the chat page, see step 5 of the [quick start](#quick-start).
 
 1. Enter a public HTTPS Git URL or local directory. For a remote source, an exact
    commit in the ref field makes the version reproducible; `HEAD` resolves the
